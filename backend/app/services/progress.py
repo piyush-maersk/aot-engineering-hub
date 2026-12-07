@@ -10,6 +10,7 @@ PROJECT_DETAIL_FIELDS = (
 )
 BUSINESS_MILESTONES = ("loiAward", "siteAccess", "gld", "bau")
 ENGINEERING_MILESTONES = ("MS1.1", "MS1.2", "MS1.3", "MS2", "MS3", "MS4", "MS5", "MS6")
+STATUS_PROGRESS = {"Not Started": 0.0, "In Progress": 50.0, "Complete": 100.0}
 
 
 def _filled(v) -> bool:
@@ -22,23 +23,24 @@ def _ratio(values) -> float:
 
 
 def work_package_sections(wp: dict, overview: dict) -> dict[str, float]:
-    """Completeness per intake step (0..1). Mirrors the editor steps."""
+    """Completeness per editor step (0..1). Mirrors the editor steps."""
     details = overview.get("projectDetails", {})
     bm = overview.get("businessMilestones", {})
     em = overview.get("engineeringMilestones", {})
     dc = wp.get("documentControl", {})
     codes = wp.get("templateCodes", [])
-    scope = wp.get("scope", {})
+    deleted = set(wp.get("deletedAppendices") or [])
     appendix_has_content = bool(wp.get("bom")) or any(
-        _filled(v) for v in (wp.get("appendixContent") or {}).values())
+        _filled(v) for k, v in (wp.get("appendixContent") or {}).items() if k not in deleted)
     return {
         "setup": 1.0 if codes and (wp.get("mode") != "COMBINED" or _filled(wp.get("combinedTitle"))) else 0.0,
         "documentControl": _ratio(_filled(dc.get(k)) for k in ("version", "issueDate", "aotEngineerOwner")),
         "projectOverview": _ratio(_filled(details.get(k)) for k in PROJECT_DETAIL_FIELDS),
         "timelines": _ratio([*(_filled(bm.get(k)) for k in BUSINESS_MILESTONES),
                              *(_filled(em.get(k)) for k in ENGINEERING_MILESTONES)]),
-        "scope": _ratio(bool((scope.get(c) or {}).get("reviewed")) for c in codes) if codes else 0.0,
+        "scope": 1.0 if wp.get("scopeReviewed") else 0.0,
         "requirements": 1.0 if wp.get("requirementsReviewed") else 0.0,
+        "deliverables": 1.0 if wp.get("deliverablesReviewed") else 0.0,
         "appendix": 1.0 if appendix_has_content else 0.0,
     }
 
@@ -48,20 +50,28 @@ def work_package_completeness(wp: dict, overview: dict) -> float:
     return round(100 * sum(sections.values()) / len(sections), 1)
 
 
+def activity_progress(a: dict) -> float | None:
+    """0..100, or None when the activity does not count (Not Applicable)."""
+    status = a.get("status")
+    if isinstance(status, (int, float)):  # legacy plans stored a percentage
+        return float(status)
+    return STATUS_PROGRESS.get(status or "Not Started")
+
+
 def milestone_plan_progress(activities: list[dict], today: date | None = None) -> dict:
     today = today or date.today()
-    tasks = [a for a in activities if not a.get("isGroup")]
+    counted = [(a, p) for a in activities if not a.get("isGroup") and (p := activity_progress(a)) is not None]
     overdue = 0
-    for a in tasks:
-        end = a.get("endDate") or ""
+    for a, p in counted:
+        due = a.get("dueDate") or a.get("endDate") or ""
         try:
-            if end and date.fromisoformat(end) < today and float(a.get("status") or 0) < 100:
+            if due and date.fromisoformat(due) < today and p < 100:
                 overdue += 1
         except ValueError:
             pass
-    progress = round(sum(float(a.get("status") or 0) for a in tasks) / len(tasks), 1) if tasks else 0.0
-    done = sum(1 for a in tasks if float(a.get("status") or 0) >= 100)
-    return {"progress": progress, "tasks": len(tasks), "done": done, "overdue": overdue}
+    progress = round(sum(p for _, p in counted) / len(counted), 1) if counted else 0.0
+    done = sum(1 for _, p in counted if p >= 100)
+    return {"progress": progress, "tasks": len(counted), "done": done, "overdue": overdue}
 
 
 def project_summary(artefacts: dict) -> dict:
@@ -70,6 +80,7 @@ def project_summary(artefacts: dict) -> dict:
     wp_scores = [work_package_completeness(wp, overview) for wp in wps]
     ms = milestone_plan_progress(artefacts.get("milestonePlan", {}).get("activities", []))
     checklists = artefacts.get("checklists", [])
+    deviations = [d for d in artefacts.get("deviationRegister", []) if d.get("status") == "Active"]
     parts = [ms["progress"]] + ([round(sum(wp_scores) / len(wp_scores), 1)] if wp_scores else [])
     return {
         "workPackages": {
@@ -80,6 +91,7 @@ def project_summary(artefacts: dict) -> dict:
         },
         "milestonePlan": ms,
         "checklists": {"count": len(checklists), "progress": 0.0},
+        "deviations": {"active": len(deviations)},
         "overall": round(sum(parts) / len(parts), 1) if parts else 0.0,
         "nextMilestone": _next_milestone(overview),
     }

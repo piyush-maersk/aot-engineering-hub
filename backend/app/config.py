@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "AOT Playbook Deliverables API"
+    app_name: str = "AOT Engineering Hub API"
     # sqlite+aiosqlite:///./aot_dev.db for local dev, postgresql+psycopg://user:pass@host/db in prod.
     database_url: str = "sqlite+aiosqlite:///./aot_dev.db"
     db_pool_max: int = 10

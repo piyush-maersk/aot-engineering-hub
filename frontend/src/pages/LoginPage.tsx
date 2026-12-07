@@ -39,7 +39,7 @@ export function LoginPage() {
       <section className="art">
         <div>
           <div style={{ fontWeight: 700, letterSpacing: "0.08em", opacity: 0.9 }}>AUTOMATION & OPERATIONAL TECHNOLOGY</div>
-          <h1 style={{ marginTop: "1.5rem" }}>AOT Playbook Deliverables</h1>
+          <h1 style={{ marginTop: "1.5rem" }}>AOT Engineering Hub</h1>
           <p style={{ fontSize: "1.05rem", maxWidth: 520 }}>
             One workspace to prepare and track every AOT deliverable of a project – Milestone Plan, Work Packages and Checklists –
             aligned with the governed AOT templates.

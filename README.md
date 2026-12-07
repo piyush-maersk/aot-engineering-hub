@@ -1,4 +1,4 @@
-# AOT Playbook Deliverables Tool
+# AOT Engineering Hub
 
 Internal web app to prepare and track the AOT deliverables of every project: **Milestone Plan**, **Work Packages**
 and **Checklists** (reserved). Built on the architecture in [`../BLUEPRINT.md`](../BLUEPRINT.md): one JSON project
@@ -6,14 +6,20 @@ document with optimistic concurrency, snapshot versioning, soft delete, presence
 
 - Sign-in with Microsoft Entra ID (MSAL), with a dev sign-in mode for local work
 - Home page: portfolio dashboard + project list with progress per deliverable
-- Project workspace: Project Information (shared Page 1 data + source documents), Milestone Plan, Work Packages, Checklists, Activity
-- Work Package editor aligned 1:1 with the templates and master prompt (see [docs/TEMPLATE_ALIGNMENT.md](docs/TEMPLATE_ALIGNMENT.md))
+- Project workspace: Project Information (shared Page 1 data + source documents with an in-app viewer), Milestone Plan,
+  Work Packages, Checklists, Activity, Deviations
+- Milestone Plan: the optimized 29-activity AOT plan; due dates prefilled from the project timelines (lockable per row),
+  status per activity, table and weekly Gantt views
+- Work Package editor aligned with the templates and master prompt (see [docs/TEMPLATE_ALIGNMENT.md](docs/TEMPLATE_ALIGNMENT.md));
+  scope, requirements and deliverables are edited with pencil / trash, every change needs a reason and is recorded in
+  the deviation tracker on preview or export; appendix sections can be deleted (re-lettered) and restored
+- Export of work packages, the milestone plan and the deviation tracker to **Word, PDF or Excel**
 - Upload BRD / Estimation / BOM / Concept / Layout files: fields and hardware rows are extracted as suggestions (no AI, never costs)
 
 ## Folder structure
 
 ```
-aot-deliverables-tool/
+aot-engineering-hub/
 ├─ backend/                        FastAPI + SQLAlchemy (SQLite local, PostgreSQL prod)
 │  ├─ app/
 │  │  ├─ main.py                   app, lifespan (migrate), middleware
@@ -21,19 +27,21 @@ aot-deliverables-tool/
 │  │  ├─ auth.py                   Entra JWT validation / dev auth, roles
 │  │  ├─ db.py                     tables (source of truth + projections)
 │  │  ├─ schemas.py                typed project document (template field names)
-│  │  ├─ routers/                  common (health, me, templates, reports), projects, documents
-│  │  ├─ services/                 projects (1 function per endpoint), documents, extraction, progress
-│  │  └─ template_library/         generated JSON: work package templates T1–T8, milestone plan seed
-│  ├─ tests/                       pytest (concurrency, versions, delete, extraction, templates)
+│  │  ├─ routers/                  common (health, me, templates, reports), projects, documents, export
+│  │  ├─ services/                 projects (1 function per endpoint), documents, extraction, preview, export, progress
+│  │  ├─ assets/                   Maersk logo used in exported documents
+│  │  └─ template_library/         generated JSON: work package templates T1–T8, milestone plan seed (29 rows + rules)
+│  ├─ tests/                       pytest (concurrency, versions, delete, extraction, templates, export, preview)
 │  ├─ Dockerfile, gunicorn.conf.py, requirements*.txt, .env.example
 ├─ frontend/                       React + TypeScript + Vite
 │  └─ src/
 │     ├─ auth/                     MSAL config, AuthProvider, useCurrentUser
-│     ├─ api/                      typed client (409/410), queries
-│     ├─ store/                    project document store: autosave, baseRevision, conflict handling
-│     ├─ domain/                   types, template types, factories, progress rules, work package renderer
-│     ├─ modules/                  _registry, overview, milestones, workPackages (editor + steps), checklists
-│     ├─ features/                 dashboard, documents, presence, versions
+│     ├─ api/                      typed client (409/410), queries, export download
+│     ├─ store/                    project document store: autosave, baseRevision, conflict handling, migrations
+│     ├─ domain/                   types, templates, factories, milestone schedule, appendix letters, progress,
+│     │                            work package renderer + deviations, export model
+│     ├─ modules/                  _registry, overview, milestones (table + Gantt), workPackages (editor + steps), checklists
+│     ├─ features/                 dashboard, documents (viewer), deviations, exports, presence, versions
 │     ├─ pages/ layout/ components/ styles/
 ├─ tools/                          extract_templates.py, extract_milestone_plan.py
 └─ docs/                           TEMPLATE_ALIGNMENT.md
@@ -67,7 +75,8 @@ cd frontend; npm test; npm run build
 
 ## Regenerate the template library
 
-When a `.docx` template or the milestone plan workbook changes:
+When a `.docx` template or the milestone plan workbook changes (the plan defaults to
+`Knowledgebase/Workpackage templates/Milestone Plan example 1DC 1.xlsx`; due-date rules live in the script):
 
 ```powershell
 backend\.venv\Scripts\python tools\extract_templates.py
@@ -105,6 +114,8 @@ Frontend (`frontend/.env.local`, see `.env.example`): `VITE_AUTH_MODE`, `VITE_AP
 | `PUT / DELETE /projects/{id}/presence` | `touch_presence`, `leave_presence` |
 | `GET /projects/{id}/audit` | `list_audit` |
 | `GET / POST /projects/{id}/documents`, `GET …/{doc}/file`, `POST …/{doc}/extract`, `DELETE …/{doc}` | `services/documents.*` |
+| `GET /projects/{id}/documents/{doc}/preview`, `GET …/{doc}/pages/{n}` | `services/preview` (Word → HTML, Excel → sheets, PDF → page PNGs) |
+| `POST /projects/{id}/export` `{kind, format: docx\|pdf\|xlsx, …blocks}` | `services/export.render` (work package, milestone plan, deviations) |
 | `GET /health`, `GET /ready` | liveness / DB readiness |
 
 ## Roles
@@ -118,6 +129,6 @@ Frontend (`frontend/.env.local`, see `.env.example`): `VITE_AUTH_MODE`, `VITE_AP
 
 ## Next steps (not built yet)
 
-- `.docx` export of a work package (the preview's view model in `domain/render.ts` is ready to reuse)
-- Checklist templates and instances (module registered as "coming soon")
-- Excel export of the Milestone Plan, per-project members / RBAC, blob storage for uploads, Prometheus metrics
+- Checklist templates and instances (module registered as "coming soon"; the optimized milestone workbook has an
+  "AOT Checklist" sheet that can seed it)
+- Per-project members / RBAC, blob storage for uploads, Prometheus metrics

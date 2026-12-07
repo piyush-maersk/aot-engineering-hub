@@ -1,233 +1,281 @@
 import { Fragment, useMemo, useState } from "react";
-import { Badge, Button, Card, EmptyState, Field, Select, TextArea, TextInput } from "../../components/ui";
+import { Link, useParams } from "react-router-dom";
+import { CalcIcon, LockIcon, TrashIcon, UndoIcon } from "../../components/icons";
+import { Badge, Button, Card, EmptyState, Select, TextInput } from "../../components/ui";
+import { milestonePlanExport } from "../../domain/exportModel";
 import { newActivity } from "../../domain/factory";
-import { isOverdue, milestonePlanProgress, milestoneRag } from "../../domain/progress";
+import {
+  addDays, bandOf, barRange, barStatus, BANDS, computeDueDates, ganttWindow, isCalculated, isOverdue, MILESTONES, milestoneName,
+  ruleLabel, STATUS_PROGRESS,
+} from "../../domain/milestones";
+import { milestonePlanProgress, milestoneRag } from "../../domain/progress";
 import { fmtDate } from "../../domain/render";
-import type { MilestoneActivity } from "../../domain/types";
+import { MS_STATUSES, type MilestoneActivity, type MsStatus } from "../../domain/types";
+import { ExportControls } from "../../features/exports/ExportControls";
 import { useProjectStore } from "../../store/projectStore";
 
-// Phases and milestones of the AOT Milestone Plan workbook.
-export const PHASES = ["Sales Stage", "Initiate", "Planning", "Execute", "Hypercare", "Complete"];
-export const MILESTONES = [
-  { key: "", name: "Pre-sales (no milestone)", phase: "Sales Stage" },
-  { key: "MS0", name: "MS0 – Kick-Off", phase: "Initiate" },
-  { key: "MS1.1", name: "MS1.1 – Provision of Requirements", phase: "Planning" },
-  { key: "MS1.2", name: "MS1.2 – Provision of Suppliers", phase: "Planning" },
-  { key: "MS1.3", name: "MS1.3 – Provision of Designs", phase: "Planning" },
-  { key: "MS2", name: "MS2 – FAT (Factory Acceptance)", phase: "Execute" },
-  { key: "MS3", name: "MS3 – SAT (Unit Testing & Commissioning)", phase: "Execute" },
-  { key: "MS4", name: "MS4 – UAT (Integration & User Acceptance)", phase: "Execute" },
-  { key: "MS5", name: "MS5 – Hypercare", phase: "Hypercare" },
-  { key: "MS6", name: "MS6 – BAU (Business as Usual)", phase: "Complete" },
-];
-
-const daysBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000) + 1;
+const STATUS_TONE: Record<MsStatus, "green" | "amber" | "grey" | undefined> = {
+  Complete: "green", "In Progress": undefined, "Not Started": "grey", "Not Applicable": "grey",
+};
 
 export function MilestonePlanView() {
+  const { projectId = "" } = useParams();
   const { doc, update, saveState } = useProjectStore();
   const readOnly = saveState === "readonly";
-  const [phase, setPhase] = useState("All");
+  const [view, setView] = useState<"table" | "gantt">("table");
   const [milestone, setMilestone] = useState("All");
   const [search, setSearch] = useState("");
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
 
   const activities = doc?.artefacts.milestonePlan.activities ?? [];
-  const targets = doc?.artefacts.overview.engineeringMilestones ?? {};
-  const workPackages = doc?.artefacts.workPackages ?? [];
-
-  const groupStatus = useMemo(() => {
-    const out: Record<string, number | null> = {};
-    activities.forEach((a, i) => {
-      if (!a.isGroup) return;
-      const kids: MilestoneActivity[] = [];
-      for (let j = i + 1; j < activities.length && !activities[j]!.isGroup && activities[j]!.milestone === a.milestone; j++) kids.push(activities[j]!);
-      out[a.id] = kids.length ? kids.reduce((s, k) => s + (Number(k.status) || 0), 0) / kids.length : null;
-    });
-    return out;
-  }, [activities]);
-
+  const overview = doc?.artefacts.overview;
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return activities.filter((a) =>
-      (phase === "All" || a.phase === phase) && (milestone === "All" || a.milestone === milestone) &&
-      (!overdueOnly || isOverdue(a)) &&
-      (!q || [a.activity, a.deliverables, a.responsibleTeam, a.responsible, a.comments].some((v) => v?.toLowerCase().includes(q))));
-  }, [activities, phase, milestone, search, overdueOnly]);
+    return activities.filter((a) => (milestone === "All" || a.milestone === milestone) && (!overdueOnly || isOverdue(a)) &&
+      (!q || [a.activity, a.responsible, a.supportedBy, a.comments].some((v) => v?.toLowerCase().includes(q))));
+  }, [activities, milestone, search, overdueOnly]);
 
-  if (!doc) return null;
+  if (!doc || !overview) return null;
+  const targets = overview.engineeringMilestones;
+  const bm = overview.businessMilestones;
   const overall = milestonePlanProgress(activities);
+  const missingDates = !bm.loiAward || !bm.gld || !targets["MS1.2"] || !targets.MS2 || !targets.MS4;
 
   const patch = (id: string, changes: Partial<MilestoneActivity>) => update((x) => {
     const a = x.artefacts.milestonePlan.activities.find((r) => r.id === id);
-    if (!a) return;
-    Object.assign(a, changes);
-    if (("startDate" in changes || "endDate" in changes) && a.startDate && a.endDate && a.endDate >= a.startDate) {
-      a.planDuration = String(daysBetween(a.startDate, a.endDate));
-    }
+    if (a) Object.assign(a, changes);
   });
-
-  const addTo = (ms: string, ph: string) => {
-    const created = newActivity(activities, ph, ms);
+  const setDue = (a: MilestoneActivity, value: string) =>
+    patch(a.id, isCalculated(a) ? { dueDate: value, dueOverridden: true } : { dueDate: value });
+  const resetDue = (a: MilestoneActivity) => {
+    const calculated = computeDueDates(activities.map((x) => (x.id === a.id ? { ...x, dueOverridden: false } : x)), overview)[a.id] ?? "";
+    patch(a.id, { dueOverridden: false, dueDate: calculated });
+  };
+  const add = (ms: string) => update((x) => {
+    const list = x.artefacts.milestonePlan.activities;
+    const created = newActivity(list, ms);
+    const last = list.map((r) => r.milestone === ms).lastIndexOf(true);
+    const firstLater = list.findIndex((r) => MILESTONES.findIndex((m) => m.key === r.milestone) > MILESTONES.findIndex((m) => m.key === ms));
+    list.splice(last >= 0 ? last + 1 : firstLater >= 0 ? firstLater : list.length, 0, created);
+  });
+  const remove = (a: MilestoneActivity) => {
+    const dependants = activities.filter((x) => x.rule?.type === "after" && x.rule.ref === a.id);
+    const warn = dependants.length ? `\n\n${dependants.map((d) => `#${d.number}`).join(", ")} are calculated from this activity and will become manual.` : "";
+    if (!confirm(`Delete #${a.number} "${a.activity}"?${warn}`)) return;
     update((x) => {
-      const list = x.artefacts.milestonePlan.activities;
-      let insertAt = list.length;
-      for (let i = list.length - 1; i >= 0; i--) if (list[i]!.milestone === ms && list[i]!.phase === ph) { insertAt = i + 1; break; }
-      list.splice(insertAt, 0, created);
+      x.artefacts.milestonePlan.activities = x.artefacts.milestonePlan.activities.filter((r) => r.id !== a.id);
+      for (const r of x.artefacts.milestonePlan.activities) if (r.rule?.type === "after" && r.rule.ref === a.id) r.rule = { type: "manual" };
     });
-    setOpen(created.id);
   };
 
-  const remove = (id: string) => update((x) => {
-    x.artefacts.milestonePlan.activities = x.artefacts.milestonePlan.activities.filter((a) => a.id !== id);
+  const msSummary = MILESTONES.map((m) => {
+    const rows = activities.filter((a) => a.milestone === m.key && STATUS_PROGRESS[a.status] !== null);
+    const progress = rows.length ? rows.reduce((s, a) => s + (STATUS_PROGRESS[a.status] ?? 0), 0) / rows.length : 0;
+    return { ...m, rows: rows.length, progress, target: targets[m.key] ?? "", rag: milestoneRag(targets[m.key] ?? "", progress) };
   });
-
-  const msSummary = MILESTONES.filter((m) => m.key).map((m) => {
-    const tasks = activities.filter((a) => a.milestone === m.key && !a.isGroup);
-    const progress = tasks.length ? tasks.reduce((s, a) => s + (Number(a.status) || 0), 0) / tasks.length : 0;
-    return { ...m, tasks: tasks.length, progress, target: targets[m.key] ?? "", rag: milestoneRag(targets[m.key] ?? "", progress) };
-  });
-
-  let lastPhase = "";
-  let lastMs = "__";
 
   return (
     <div className="stack" style={{ gap: "1rem" }}>
-      <Card title="Milestones" actions={<span className="muted">Overall {Math.round(overall.progress)}% · {overall.done}/{overall.tasks} activities · {overall.overdue} overdue</span>}>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(165px, 1fr))" }}>
+      {missingDates && (
+        <div className="banner">
+          <span>Due dates are prefilled from the project timelines (LOI/ Award, Site access, GLD and MS1.1 – MS6). Some dates are still empty.</span>
+          <Link to={`/projects/${projectId}/info`} className="btn secondary sm">Enter timeline dates</Link>
+        </div>
+      )}
+
+      <Card title="Milestones" actions={<span className="muted">Overall {Math.round(overall.progress)}% · {overall.done}/{overall.tasks} complete · {overall.overdue} overdue</span>}>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
           {msSummary.map((m) => (
             <div key={m.key} className={`card flat clickable ${milestone === m.key ? "selected" : ""}`} style={{ padding: "0.7rem" }}
               onClick={() => setMilestone(milestone === m.key ? "All" : m.key)}>
               <div className="row between"><strong style={{ color: "var(--navy)" }}>{m.key}</strong><span className={`dot ${m.rag}`} title={`RAG: ${m.rag}`} /></div>
-              <div className="muted" style={{ fontSize: "0.75rem", minHeight: 30 }}>{m.name.split("–")[1]?.trim()}</div>
+              <div className="muted" style={{ fontSize: "0.75rem", minHeight: 30 }}>{m.name.replace(m.key, "").trim()}</div>
               <div className="progress sm"><span style={{ width: `${m.progress}%` }} /></div>
               <div className="row between" style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                <span>{Math.round(m.progress)}%</span>
-                <span className="muted">{m.key === "MS0" ? "–" : m.target ? fmtDate(m.target) : "no target"}</span>
+                <span>{m.rows ? `${Math.round(m.progress)}%` : "–"}</span>
+                <span className="muted">{m.target ? fmtDate(m.target) : "no date"}</span>
               </div>
             </div>
           ))}
         </div>
-        <small className="muted">Targets come from the engineering milestone dates in Project Information. RAG: red = target passed and not complete, amber = due within 14 days and below 75 %.</small>
       </Card>
 
       <div className="row between">
         <div className="row">
-          <Select value={phase} onChange={setPhase} options={["All", ...PHASES]} style={{ width: 160 }} aria-label="Phase" />
-          <Select value={milestone} onChange={setMilestone} options={[{ value: "All", label: "All milestones" }, ...MILESTONES.map((m) => ({ value: m.key, label: m.name }))]} style={{ width: 270 }} aria-label="Milestone" />
-          <input placeholder="Search activity, deliverable, owner…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 260 }} />
+          <div className="segmented" role="radiogroup" aria-label="View">
+            <button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>Table</button>
+            <button className={view === "gantt" ? "on" : ""} onClick={() => setView("gantt")}>Gantt</button>
+          </div>
+          <Select value={milestone} onChange={setMilestone} options={[{ value: "All", label: "All milestones" }, ...MILESTONES.map((m) => ({ value: m.key, label: m.name }))]} style={{ width: 260 }} aria-label="Milestone" />
+          <input placeholder="Search activity, responsible, comments…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 250 }} />
           <label className="check"><input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} /> Overdue only</label>
         </div>
+        <ExportControls compact projectId={projectId} build={() => milestonePlanExport(doc)} disabled={!activities.length} />
       </div>
 
       {activities.length === 0 ? (
-        <Card><EmptyState title="Milestone plan is empty" action={!readOnly && <Button onClick={() => addTo("MS0", "Initiate")}>Add first activity</Button>} /></Card>
+        <Card><EmptyState title="Milestone plan is empty" action={!readOnly && <Button onClick={() => add("MS1.1")}>Add first activity</Button>} /></Card>
+      ) : view === "gantt" ? (
+        <Gantt activities={visible} />
       ) : (
-        <div className="table-wrap" style={{ maxHeight: "70vh" }}>
-          <table className="data">
+        <div className="table-wrap" style={{ maxHeight: "72vh" }}>
+          <table className="data plan">
             <thead>
               <tr>
-                <th style={{ width: 30 }} />
-                <th style={{ minWidth: 260 }}>Activity</th>
-                <th style={{ minWidth: 180 }}>Deliverables & Workpackages</th>
-                <th>Responsible Team</th>
-                <th>Responsible</th>
-                <th>Start Date</th>
-                <th>End Date</th>
-                <th>Days</th>
-                <th style={{ width: 130 }}>Status</th>
+                <th style={{ width: 36 }}>#</th>
+                <th style={{ minWidth: 230 }}>Activity</th>
+                <th style={{ minWidth: 130 }}>Responsible</th>
+                <th style={{ minWidth: 150 }}>Supported by</th>
+                <th style={{ width: 80 }}>Duration (days)</th>
+                <th style={{ minWidth: 170 }}>Due Date</th>
+                <th>Planned Complete</th>
+                <th>Actual Complete</th>
+                <th style={{ minWidth: 140 }}>Status</th>
+                <th style={{ minWidth: 200 }}>Comments</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {visible.map((a) => {
-                const rows = [];
-                if (a.phase !== lastPhase) {
-                  lastPhase = a.phase;
-                  lastMs = "__";
-                  rows.push(<tr key={`p-${a.id}`} className="phase"><td colSpan={9}>{a.phase}</td></tr>);
-                }
-                if (a.milestone !== lastMs) {
-                  lastMs = a.milestone;
-                  const m = MILESTONES.find((x) => x.key === a.milestone);
-                  rows.push(
-                    <tr key={`m-${a.id}`} className="group">
-                      <td colSpan={9}>
-                        <div className="row between">
-                          <span>{m?.name ?? (a.milestone || "No milestone")}{a.milestone && targets[a.milestone] ? <span className="muted" style={{ fontWeight: 400 }}> · target {fmtDate(targets[a.milestone])}</span> : null}</span>
-                          {!readOnly && <Button variant="ghost" size="sm" onClick={() => addTo(a.milestone, a.phase)}>+ Add activity</Button>}
-                        </div>
-                      </td>
-                    </tr>,
-                  );
-                }
-                const overdue = isOverdue(a);
-                rows.push(
-                  <tr key={a.id}>
-                    <td><button className="btn ghost sm" onClick={() => setOpen(open === a.id ? null : a.id)} aria-label="Details">{open === a.id ? "▾" : "▸"}</button></td>
-                    <td style={a.isGroup ? { fontWeight: 700, color: "var(--navy)" } : undefined}>
-                      <TextInput className="input-sm" value={a.activity} disabled={readOnly} onChange={(v) => patch(a.id, { activity: v })} style={a.isGroup ? { fontWeight: 700 } : undefined} />
-                    </td>
-                    <td><TextInput className="input-sm" value={a.deliverables} disabled={readOnly} onChange={(v) => patch(a.id, { deliverables: v })} /></td>
-                    <td><TextInput className="input-sm" value={a.responsibleTeam} disabled={readOnly} onChange={(v) => patch(a.id, { responsibleTeam: v })} /></td>
-                    <td>{!a.isGroup && <TextInput className="input-sm" value={a.responsible} disabled={readOnly} onChange={(v) => patch(a.id, { responsible: v })} />}</td>
-                    <td>{!a.isGroup && <input type="date" className="input-sm" value={a.startDate} disabled={readOnly} onChange={(e) => patch(a.id, { startDate: e.target.value })} />}</td>
-                    <td>{!a.isGroup && <input type="date" className="input-sm" value={a.endDate} disabled={readOnly} onChange={(e) => patch(a.id, { endDate: e.target.value })} style={overdue ? { borderColor: "var(--red)", color: "var(--red)" } : undefined} />}</td>
-                    <td className="num">{!a.isGroup && (a.planDuration || "–")}</td>
-                    <td>
-                      {a.isGroup ? (
-                        groupStatus[a.id] == null ? <span className="muted">–</span> : <div className="progress sm" title={`${Math.round(groupStatus[a.id]!)}%`}><span style={{ width: `${groupStatus[a.id]}%` }} /></div>
-                      ) : (
-                        <div className="row" style={{ flexWrap: "nowrap" }}>
-                          <input type="number" min={0} max={100} step={5} className="input-sm" style={{ width: 64 }} value={a.status} disabled={readOnly}
-                            onChange={(e) => patch(a.id, { status: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
-                          <span>%</span>
-                          {overdue && <Badge tone="red">late</Badge>}
-                        </div>
-                      )}
-                    </td>
-                  </tr>,
+              {BANDS.map((band) => {
+                const bandRows = visible.filter((a) => bandOf(a.milestone) === band.label);
+                const showBand = milestone === "All" ? true : (band.milestones as readonly string[]).includes(milestone);
+                if (!showBand) return null;
+                return (
+                  <Fragment key={band.key}>
+                    <tr className="phase"><td colSpan={11}>{band.label}</td></tr>
+                    {(band.milestones as readonly string[]).filter((m) => milestone === "All" || m === milestone).map((ms) => {
+                      const rows = bandRows.filter((a) => a.milestone === ms);
+                      return (
+                        <Fragment key={ms}>
+                          <tr className="group">
+                            <td colSpan={11}>
+                              <div className="row between">
+                                <span>{milestoneName(ms)}{targets[ms] ? <span className="muted" style={{ fontWeight: 400 }}> · {ms} date {fmtDate(targets[ms])}</span> : null}</span>
+                                {!readOnly && <Button variant="ghost" size="sm" onClick={() => add(ms)}>+ Add activity</Button>}
+                              </div>
+                            </td>
+                          </tr>
+                          {rows.map((a) => (
+                            <ActivityRow key={a.id} a={a} all={activities} readOnly={readOnly}
+                              patch={(c) => patch(a.id, c)} setDue={(v) => setDue(a, v)} resetDue={() => resetDue(a)} remove={() => remove(a)} />
+                          ))}
+                        </Fragment>
+                      );
+                    })}
+                  </Fragment>
                 );
-                if (open === a.id) {
-                  rows.push(
-                    <tr key={`d-${a.id}`}>
-                      <td />
-                      <td colSpan={8} style={{ background: "var(--blue-50)" }}>
-                        <div className="grid cols-3">
-                          <Field label="Support Team (L1)"><TextInput value={a.supportL1} disabled={readOnly} onChange={(v) => patch(a.id, { supportL1: v })} /></Field>
-                          <Field label="Support Team (L2)"><TextInput value={a.supportL2} disabled={readOnly} onChange={(v) => patch(a.id, { supportL2: v })} /></Field>
-                          <Field label="Plan Start"><input type="date" value={a.planStart} disabled={readOnly} onChange={(e) => patch(a.id, { planStart: e.target.value })} /></Field>
-                          <Field label="Predecessor Condition"><TextArea rows={2} value={a.predecessor} disabled={readOnly} onChange={(v) => patch(a.id, { predecessor: v })} /></Field>
-                          <Field label="Challenge"><TextArea rows={2} value={a.challenge} disabled={readOnly} onChange={(v) => patch(a.id, { challenge: v })} /></Field>
-                          <Field label="Additional Comments & Links"><TextArea rows={2} value={a.comments} disabled={readOnly} onChange={(v) => patch(a.id, { comments: v })} /></Field>
-                          <Field label="Plan Duration (days)"><TextInput value={a.planDuration} disabled={readOnly} onChange={(v) => patch(a.id, { planDuration: v })} /></Field>
-                          <Field label="Deliverable Link"><TextInput value={a.deliverableLink} disabled={readOnly} onChange={(v) => patch(a.id, { deliverableLink: v })} placeholder="https://…" /></Field>
-                          <Field label="Linked work package">
-                            <Select value={a.workPackageId} disabled={readOnly} onChange={(v) => patch(a.id, { workPackageId: v })}
-                              options={[{ value: "", label: "–" }, ...workPackages.map((w) => ({ value: w.id, label: `${w.id} · ${w.mode === "COMBINED" ? w.combinedTitle : w.templateCodes.join(", ")}` }))]} />
-                          </Field>
-                        </div>
-                        <div className="row between mt">
-                          <div className="row">
-                            <Field label="Milestone">
-                              <Select value={a.milestone} disabled={readOnly} onChange={(v) => patch(a.id, { milestone: v, phase: MILESTONES.find((m) => m.key === v)?.phase ?? a.phase })}
-                                options={MILESTONES.map((m) => ({ value: m.key, label: m.name }))} />
-                            </Field>
-                            <label className="check" style={{ marginTop: 18 }}>
-                              <input type="checkbox" checked={a.isGroup} disabled={readOnly} onChange={(e) => patch(a.id, { isGroup: e.target.checked })} /> Section header row
-                            </label>
-                          </div>
-                          {!readOnly && <Button variant="danger" size="sm" onClick={() => remove(a.id)}>Delete activity</Button>}
-                        </div>
-                      </td>
-                    </tr>,
-                  );
-                }
-                return <Fragment key={`f-${a.id}`}>{rows}</Fragment>;
               })}
             </tbody>
           </table>
         </div>
       )}
+      <small className="muted">
+        <CalcIcon width={12} height={12} /> calculated from the timelines or another activity ·{" "}
+        <LockIcon width={12} height={12} /> changed manually (use reset to return to the calculated date) · Hypercare rows use GLD + 30 days when Automation is YES, + 7 days when NO.
+      </small>
+    </div>
+  );
+}
+
+function ActivityRow({ a, all, readOnly, patch, setDue, resetDue, remove }: {
+  a: MilestoneActivity; all: MilestoneActivity[]; readOnly: boolean;
+  patch: (c: Partial<MilestoneActivity>) => void; setDue: (v: string) => void; resetDue: () => void; remove: () => void;
+}) {
+  const overview = useProjectStore((s) => s.doc?.artefacts.overview);
+  const overdue = isOverdue(a);
+  const calculated = isCalculated(a);
+  const rule = overview ? ruleLabel(a.rule, all, overview) : "";
+  return (
+    <tr className={overdue ? "overdue" : undefined}>
+      <td className="num">{a.number}</td>
+      <td><TextInput className="input-sm" value={a.activity} disabled={readOnly} onChange={(v) => patch({ activity: v })} /></td>
+      <td><TextInput className="input-sm" value={a.responsible} disabled={readOnly} onChange={(v) => patch({ responsible: v })} /></td>
+      <td><TextInput className="input-sm" value={a.supportedBy} disabled={readOnly} onChange={(v) => patch({ supportedBy: v })} /></td>
+      <td><TextInput className="input-sm" value={a.durationDays} disabled={readOnly} inputMode="numeric" onChange={(v) => patch({ durationDays: v.replace(/[^\d]/g, "") })} /></td>
+      <td>
+        <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
+          <input type="date" className="input-sm" value={a.dueDate} disabled={readOnly} onChange={(e) => setDue(e.target.value)}
+            style={overdue ? { borderColor: "var(--red)", color: "var(--red)" } : undefined} />
+          {calculated && !a.dueOverridden && <span className="rule-icon" title={`Calculated: ${rule}`}><CalcIcon /></span>}
+          {calculated && a.dueOverridden && (
+            <>
+              <span className="rule-icon locked" title={`Changed manually. Calculated rule: ${rule}`}><LockIcon /></span>
+              {!readOnly && <button className="icon-btn" title={`Reset to calculated (${rule})`} onClick={resetDue}><UndoIcon /></button>}
+            </>
+          )}
+        </div>
+        <small className="muted rule-label">{calculated ? rule : "manual entry"}</small>
+      </td>
+      <td><input type="date" className="input-sm" value={a.plannedCompleteDate} disabled={readOnly} onChange={(e) => patch({ plannedCompleteDate: e.target.value })} /></td>
+      <td><input type="date" className="input-sm" value={a.actualCompleteDate} disabled={readOnly}
+        onChange={(e) => patch({ actualCompleteDate: e.target.value, ...(e.target.value && a.status !== "Complete" ? { status: "Complete" as const } : {}) })} /></td>
+      <td>
+        <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
+          <Select className="input-sm" value={a.status} disabled={readOnly} onChange={(v) => patch({ status: v })} options={MS_STATUSES} />
+          {overdue && <Badge tone="red">late</Badge>}
+          {!overdue && a.status === "Complete" && <Badge tone={STATUS_TONE.Complete}>✓</Badge>}
+        </div>
+      </td>
+      <td><TextInput className="input-sm" value={a.comments} disabled={readOnly} onChange={(v) => patch({ comments: v })} /></td>
+      <td>{!readOnly && <button className="icon-btn danger" title="Delete activity" onClick={remove}><TrashIcon /></button>}</td>
+    </tr>
+  );
+}
+
+const BAR_CLASS: Record<string, string> = {
+  Complete: "complete", "In Progress": "progress", "Not Started": "planned", Overdue: "overdue", "Not Applicable": "na",
+};
+
+/** Weekly Gantt, like the AOT milestone plan workbook: one column per week, month labels on top. */
+function Gantt({ activities }: { activities: MilestoneActivity[] }) {
+  const win = ganttWindow(activities);
+  if (!win) return <Card><EmptyState title="No dates yet">Enter the timeline dates in Project Information – the Gantt fills in automatically.</EmptyState></Card>;
+  const weeks = Array.from({ length: win.weeks }, (_, i) => addDays(win.start, 7 * i));
+  const today = new Date().toISOString().slice(0, 10);
+  const months: { label: string; span: number }[] = [];
+  for (const w of weeks) {
+    const label = new Date(`${w}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+    if (months.at(-1)?.label === label) months.at(-1)!.span++;
+    else months.push({ label, span: 1 });
+  }
+  return (
+    <div className="table-wrap gantt-wrap" style={{ maxHeight: "72vh" }}>
+      <table className="gantt">
+        <thead>
+          <tr><th className="sticky-col" rowSpan={2}>#</th><th className="sticky-col2" rowSpan={2}>Activity</th>
+            {months.map((m, i) => <th key={i} colSpan={m.span} className="month">{m.label}</th>)}</tr>
+          <tr>{weeks.map((w) => <th key={w} className={`week ${w <= today && today < addDays(w, 7) ? "today" : ""}`}>{w.slice(8, 10)}</th>)}</tr>
+        </thead>
+        <tbody>
+          {BANDS.map((band) => {
+            const rows = activities.filter((a) => bandOf(a.milestone) === band.label);
+            if (!rows.length) return null;
+            return (
+              <Fragment key={band.key}>
+                <tr className="band"><td colSpan={weeks.length + 2}>{band.label}</td></tr>
+                {rows.map((a) => {
+                  const r = barRange(a);
+                  const cls = BAR_CLASS[barStatus(a)] ?? "planned";
+                  return (
+                    <tr key={a.id}>
+                      <td className="sticky-col num">{a.number}</td>
+                      <td className="sticky-col2" title={`${milestoneName(a.milestone)} · due ${fmtDate(a.dueDate)}`}>{a.activity}</td>
+                      {weeks.map((w) => {
+                        const on = r && w <= r.end && addDays(w, 6) >= r.start;
+                        return <td key={w} className={`cell ${w <= today && today < addDays(w, 7) ? "today" : ""}`}>{on && <span className={`bar ${cls}`} title={`${a.activity}: ${fmtDate(r!.start)} – ${fmtDate(r!.end)} (${a.status})`} />}</td>;
+                      })}
+                    </tr>
+                  );
+                })}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="gantt-legend">
+        <span><i className="bar planned" /> Not Started</span><span><i className="bar progress" /> In Progress</span>
+        <span><i className="bar complete" /> Complete</span><span><i className="bar overdue" /> Overdue</span><span><i className="bar na" /> Not Applicable</span>
+      </div>
     </div>
   );
 }

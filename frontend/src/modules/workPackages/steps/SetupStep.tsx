@@ -1,25 +1,23 @@
 import { Badge, Card, Field, TextInput } from "../../../components/ui";
-import { COMBINED_SCOPE_KEY, emptyScope, syncTemplates } from "../../../domain/factory";
+import { syncTemplates } from "../../../domain/factory";
 import { TEMPLATE_TYPICAL_USE, type TemplateLibrary } from "../../../domain/templates";
 import { useWorkPackage } from "../useWorkPackage";
 
 export function SetupStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary }) {
   const { wp, updateWp, readOnly } = useWorkPackage(wpId);
   if (!wp) return null;
+  const changedIn = (code?: string) =>
+    [...wp.requirements, ...wp.scopeItems].some((r) => (!code || r.templateCode === code) && r.status !== "template");
 
   const toggle = (code: string) => {
     const on = wp.templateCodes.includes(code);
     if (wp.mode === "SEPARATE") {
       if (on) return;
-      const decided = wp.requirements.some((r) => r.action !== "KEEP" || r.tailoring);
-      if (decided && !confirm("Switching template discards the requirement decisions of the current template. Continue?")) return;
+      if (changedIn() && !confirm("Switching template discards the scope and requirement changes of the current template. Continue?")) return;
       updateWp((w) => syncTemplates(w, lib, [code]));
       return;
     }
-    if (on) {
-      const decided = wp.requirements.some((r) => r.templateCode === code && (r.action !== "KEEP" || r.tailoring));
-      if (decided && !confirm(`Remove ${code}? Its requirement decisions will be discarded.`)) return;
-    }
+    if (on && changedIn(code) && !confirm(`Remove ${code}? Its scope and requirement changes will be discarded.`)) return;
     updateWp((w) => syncTemplates(w, lib, on ? w.templateCodes.filter((c) => c !== code) : [...w.templateCodes, code]));
   };
 
@@ -31,7 +29,7 @@ export function SetupStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary })
     }
     updateWp((w) => {
       w.mode = mode;
-      if (mode === "COMBINED") w.scope[COMBINED_SCOPE_KEY] ??= emptyScope();
+      syncTemplates(w, lib, w.templateCodes);
     });
   };
 

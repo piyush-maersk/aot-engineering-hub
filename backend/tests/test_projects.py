@@ -8,12 +8,38 @@ def _save(client, doc, base, user=None):
 
 
 def test_create_seeds_milestone_plan_and_summary(client, project):
-    activities = project["artefacts"]["milestonePlan"]["activities"]
-    assert activities and activities[0]["id"] == "MP-001"
-    assert {a["milestone"] for a in activities} >= {"MS0", "MS1.1", "MS2", "MS6"}
+    plan = project["artefacts"]["milestonePlan"]
+    activities = plan["activities"]
+    assert plan["templateVersion"] == 2 and len(activities) == 29
+    assert activities[0]["id"] == "MP-01" and activities[0]["activity"] == "Contract Signing"
+    assert activities[0]["rule"] == {"type": "date", "source": "loiAward", "offset": 0}
+    assert {a["milestone"] for a in activities} == {"MS1.1", "MS1.2", "MS1.3", "MS2", "MS3", "MS4", "MS5"}
+    assert all(a["status"] == "Not Started" for a in activities)
     listed = next(p for p in client.get("/projects").json() if p["id"] == project["project"]["id"])
     assert listed["fbmId"] == "4661"
-    assert listed["summary"]["milestonePlan"]["tasks"] > 0
+    assert listed["summary"]["milestonePlan"]["tasks"] == 29
+
+
+def test_old_milestone_plan_is_replaced_on_read(client, project):
+    project["artefacts"]["milestonePlan"] = {"activities": [
+        {"id": "MP-001", "phase": "Initiate", "milestone": "MS0", "activity": "Internal Kick-Off", "status": 50}]}
+    body = {"project": project["project"], "artefacts": project["artefacts"], "baseRevision": project["revision"]}
+    body["artefacts"]["milestonePlan"]["templateVersion"] = 1
+    assert client.put(f"/projects/{project['project']['id']}", json=body).status_code == 422  # v1 status rejected
+    # Simulate a snapshot written by the previous version directly through the service layer.
+    import asyncio
+    from sqlalchemy import update
+    from app.db import get_engine, project_snapshots
+    old = {**project, "artefacts": {**project["artefacts"], "milestonePlan": {"activities": [{"id": "MP-001"}]}}}
+
+    async def write():
+        async with get_engine().begin() as conn:
+            await conn.execute(update(project_snapshots).where(
+                project_snapshots.c.project_id == project["project"]["id"]).values(
+                document={"project": old["project"], "artefacts": old["artefacts"]}))
+    asyncio.run(write())
+    fresh = client.get(f"/projects/{project['project']['id']}").json()
+    assert len(fresh["artefacts"]["milestonePlan"]["activities"]) == 29
 
 
 def test_save_increments_revision_and_rejects_stale_base(client, project):
@@ -41,7 +67,7 @@ def test_versions_merge_for_same_user_and_split_for_others(client, project):
 def test_work_package_fields_are_validated(client, project):
     project["artefacts"]["workPackages"] = [{
         "id": "WP-01", "templateCodes": ["T1"],
-        "requirements": [{"key": "k1", "kind": "FR", "originalId": "FR-01", "text": "x", "action": "MAYBE"}],
+        "requirements": [{"key": "k1", "kind": "FR", "originalId": "FR-01", "text": "x", "status": "MAYBE"}],
     }]
     assert _save(client, project, project["revision"]).status_code == 422
 

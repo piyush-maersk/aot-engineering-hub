@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, MetaData,
+from sqlalchemy import (JSON, Column, DateTime, Float, ForeignKey, Integer, MetaData,
                         PrimaryKeyConstraint, String, Table, Text, event)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -121,18 +121,18 @@ work_packages = Table(
     PrimaryKeyConstraint("project_id", "id"),
 )
 
+# v2 projection of the optimized milestone plan (the v1 table "milestone_activities" is no longer written).
 milestone_activities = Table(
-    "milestone_activities", metadata,
+    "milestone_plan_rows", metadata,
     Column("project_id", String(64), nullable=False),
     Column("id", String(20), nullable=False),
-    Column("phase", String(40), default=""),
+    Column("number", Integer, default=0),
     Column("milestone", String(10), default=""),
     Column("activity", Text, default=""),
     Column("responsible", String(200), default=""),
-    Column("start_date", String(10), default=""),
-    Column("end_date", String(10), default=""),
-    Column("status", Float, default=0),
-    Column("is_group", Boolean, default=False),
+    Column("due_date", String(10), default=""),
+    Column("actual_complete_date", String(10), default=""),
+    Column("status", String(20), default="Not Started"),
     PrimaryKeyConstraint("project_id", "id"),
 )
 

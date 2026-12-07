@@ -1,10 +1,10 @@
-"""Build backend/app/template_library/milestone_plan_template.json from the AOT Milestone Plan workbook.
+"""Build backend/app/template_library/milestone_plan_template.json from the optimized AOT Milestone Plan workbook.
 
     python tools/extract_milestone_plan.py [path-to-xlsx]
 
-Only reusable columns are kept (C Milestone, D Activity, E Deliverables & Workpackages, F Responsible team,
-G Support L1, H Support L2, I Predecessor). Project-specific values (dates, people, status, links,
-challenges, comments) are intentionally dropped so each new project starts clean.
+Copies the activity list (Phase, Activity, Responsible, Supported by, Comments) and attaches the agreed
+Due Date rule to each row. Project-specific values (dates, status) are dropped so every project starts clean.
+Rows are renumbered 1..n (the source workbook numbers row 24 twice).
 """
 from __future__ import annotations
 
@@ -17,81 +17,106 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SRC = (ROOT.parent / "Knowledgebase" / "Workpackage templates" / "Previous examples"
-               / "AOT Milestone Plan & Deliverables_V2.xlsx")
+DEFAULT_SRC = ROOT.parent / "Knowledgebase" / "Workpackage templates" / "Milestone Plan example 1DC 1.xlsx"
 OUT = ROOT / "backend" / "app" / "template_library" / "milestone_plan_template.json"
 
-PHASES = ["Sales Stage", "Initiate", "Planning", "Execute", "Hypercare", "Complete"]
-MILESTONE_KEYS = [  # (prefix in column C, key, canonical name)
-    ("MS0", "MS0", "MS0 – Kick-Off"),
-    ("MS1.1", "MS1.1", "MS1.1 – Provision of Requirements"),
-    ("MS1.2", "MS1.2", "MS1.2 – Provision of Suppliers"),
-    ("MS1.3", "MS1.3", "MS1.3 – Provision of Designs"),
-    ("MS2", "MS2", "MS2 – FAT (Factory Acceptance)"),
-    ("MS3", "MS3", "MS3 – SAT (Unit Testing & Commissioning)"),
-    ("MS4", "MS4", "MS4 – UAT (Integration & User Acceptance)"),
-    ("MS5", "MS5", "MS5 – Hypercare"),
-    ("MS6", "MS6", "MS6 – BAU (Business as Usual)"),
+BANDS = [
+    {"key": "MS1", "label": "MS1 - PLANNING", "milestones": ["MS1.1", "MS1.2", "MS1.3"]},
+    {"key": "MS2-4", "label": "MS2-4 EXECUTE", "milestones": ["MS2", "MS3", "MS4"]},
+    {"key": "MS5", "label": "MS5 - MONITORING", "milestones": ["MS5"]},
+    {"key": "MS6", "label": "MS6 - BAU", "milestones": ["MS6"]},
 ]
-# Activities that act as section headers for the rows beneath them.
-GROUP_ACTIVITIES = {
-    "Create Technical Workpackages", "Create Automation Workpackages and to RFP",
-    "Integration Work Package", "Create engineering requirement", "Automation Solution vendors",
-    "Automation Machine vendors", "Hardware Procurement", "Automation Detail Design",
-    "Infrastructure / hardware", "Integration Work Package (Design)", "Time Sequence Diagram",
-    "Interface Mapping", "Network Design, BOM & Procurement",
+MILESTONES = [
+    {"key": "MS1.1", "name": "MS1.1 Prov. Requirements"},
+    {"key": "MS1.2", "name": "MS1.2 Prov. of Suppliers"},
+    {"key": "MS1.3", "name": "MS1.3 Prov. of Designs"},
+    {"key": "MS2", "name": "MS2 FAT & Delivery"},
+    {"key": "MS3", "name": "MS3 Commissioning & Unit Testing"},
+    {"key": "MS4", "name": "MS4 Integration & User Acceptance"},
+    {"key": "MS5", "name": "MS5 Close/Hypercare"},
+    {"key": "MS6", "name": "MS6 BAU"},
+]
+
+
+def ref(n: int, offset: int = 0) -> dict:
+    return {"type": "after", "ref": f"MP-{n:02d}", "offset": offset}
+
+
+def date(source: str, offset: int = 0, fallback: dict | None = None) -> dict:
+    rule = {"type": "date", "source": source, "offset": offset}
+    if fallback:
+        rule["fallback"] = fallback
+    return rule
+
+
+# Agreed mapping (confirmed by the AOT team): row number -> Due Date rule.
+RULES: dict[int, dict] = {
+    1: date("loiAward"), 2: ref(1, 1), 3: ref(1, 7), 4: ref(3), 5: ref(4, 5), 6: ref(5),
+    7: date("MS1.2"), 8: ref(7, 10), 9: ref(6, 7), 10: date("MS1.3", fallback=ref(9)),
+    11: ref(9, 14), 12: ref(11, 5), 13: ref(12, 56),
+    14: date("MS2"), 15: date("MS2"), 16: date("siteAccess"), 17: date("MS2"), 18: date("MS2"),
+    19: {"type": "manual"}, 20: date("MS3"), 21: ref(23, -5), 22: ref(24, -5),
+    23: date("MS4", -5), 24: date("MS4"), 25: date("gld"), 26: date("gld"),
+    27: {"type": "hypercare", "source": "gld"}, 28: {"type": "hypercare", "source": "gld"},
+    29: {"type": "hypercare", "source": "gld"},
 }
 
 
 def text(v) -> str:
     if v is None:
         return ""
-    s = str(v).replace("\u2013", "–").replace("\u00a0", " ")
-    s = "\n".join(line.strip() for line in s.splitlines())
-    return re.sub(r"\n{2,}", "\n", s).strip()
+    s = str(v).replace("\u00a0", " ").strip()
+    s = re.sub(r"\s+", " ", s)
+    return s.replace("Comissioning", "Commissioning")
+
+
+def milestone_key(label: str) -> str:
+    compact = label.replace(" ", "").upper()
+    for m in sorted((m["key"] for m in MILESTONES), key=len, reverse=True):
+        if compact.startswith(m.upper()):
+            return m
+    return ""
 
 
 def main() -> None:
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SRC
     warnings.filterwarnings("ignore")
-    ws = openpyxl.load_workbook(src, data_only=True).worksheets[0]
-    phase, milestone, rows = PHASES[0], "", []
-    for r in range(3, ws.max_row + 1):
-        c, d = text(ws[f"C{r}"].value), text(ws[f"D{r}"].value)
-        if c in PHASES:
-            phase = c
-            continue
-        if c:
-            compact = c.replace(" ", "")
-            milestone = next((k for p, k, _ in sorted(MILESTONE_KEYS, key=lambda x: -len(x[0]))
-                              if compact.upper().startswith(p.upper())), milestone)
-        if not d:
-            continue
-        deliverables = text(ws[f"E{r}"].value)
-        is_group = (d in GROUP_ACTIVITIES or deliverables == "Workpackage"
-                    or bool(re.match(r"^\d+\.\s", d)))
+    ws = openpyxl.load_workbook(src, data_only=False).worksheets[0]
+    merged_phase = {}
+    for rng in ws.merged_cells.ranges:
+        if rng.min_col == 3 == rng.max_col:
+            for r in range(rng.min_row, rng.max_row + 1):
+                merged_phase[r] = text(ws.cell(rng.min_row, 3).value)
+
+    rows, milestone = [], ""
+    for r in range(5, ws.max_row + 1):
+        activity = text(ws[f"D{r}"].value)
+        if not activity:
+            continue  # band header rows (MS1 - PLANNING, …) are generated from BANDS
+        phase = merged_phase.get(r) or text(ws[f"C{r}"].value)
+        if phase:
+            milestone = milestone_key(phase) or milestone
+        n = len(rows) + 1
         rows.append({
-            "phase": phase,
+            "id": f"MP-{n:02d}",
+            "number": n,
             "milestone": milestone,
-            "activity": d,
-            "deliverables": deliverables.replace("/", "").strip() if deliverables.strip() == "/" else deliverables,
-            "responsibleTeam": text(ws[f"F{r}"].value),
-            "supportL1": text(ws[f"G{r}"].value),
-            "supportL2": text(ws[f"H{r}"].value),
-            "predecessor": text(ws[f"I{r}"].value),
-            "isGroup": is_group,
+            "activity": activity,
+            "responsible": text(ws[f"E{r}"].value),
+            "supportedBy": text(ws[f"F{r}"].value),
+            "comments": text(ws[f"M{r}"].value),
+            "rule": RULES.get(n, {"type": "manual"}),
         })
+    if len(rows) != len(RULES):
+        raise SystemExit(f"Expected {len(RULES)} activities, found {len(rows)} – update RULES")
     data = {
+        "templateVersion": 2,
         "source": src.name,
-        "phases": PHASES,
-        "milestones": [{"key": k, "name": n} for _, k, n in MILESTONE_KEYS],
-        "columns": ["Milestone", "Activity", "Deliverables & Workpackages", "Responsible Team",
-                    "Support Team (L1)", "Support Team (L2)", "Predecessor Condition", "Challenge",
-                    "Additional Comments & Links", "Plan Start", "Start Date", "Plan Duration",
-                    "End Date", "Responsible", "Status", "Deliverable Link"],
+        "bands": BANDS,
+        "milestones": MILESTONES,
+        "statuses": ["Not Started", "In Progress", "Complete", "Not Applicable"],
         "activities": rows,
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"{len(rows)} activities -> {OUT}")
 

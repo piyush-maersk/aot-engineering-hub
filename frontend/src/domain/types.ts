@@ -6,9 +6,6 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export const WP_STATUSES = ["Draft", "In Review", "Approved", "Issued"] as const;
 export type WpStatus = (typeof WP_STATUSES)[number];
 
-export const REQ_ACTIONS = ["KEEP", "TAILOR", "EXCLUDE", "ADD"] as const;
-export type ReqAction = (typeof REQ_ACTIONS)[number];
-
 export const DOC_ROLES = ["BOM", "Estimation", "Concept", "BRD", "Layout", "Other"] as const; // B2 precedence order
 export type DocRole = (typeof DOC_ROLES)[number];
 
@@ -66,27 +63,41 @@ export interface DocumentControl {
   aotEngineerOwner: string;
 }
 
-export interface Exclusion {
-  item: string;
-  source: string;
-}
+export const ITEM_STATUSES = ["template", "edited", "deleted", "added"] as const;
+export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
-export interface ScopeNotes {
-  objectiveNote: string;
-  coverageNote: string;
-  exclusions: Exclusion[];
-  reviewed: boolean;
-}
-
-export interface Requirement {
+/** A template row the user may edit (pencil), delete (trash) or add. Every change needs a reason. */
+export interface EditableItem {
   key: string;
+  templateText: string;
+  text: string;
+  status: ItemStatus;
+  reason: string;
+  confirmed: boolean;
+  editedBy: string;
+  editedAt: string;
+}
+
+export type ScopeField = "objective" | "coverage" | "standards" | "clarifications" | "exclusions";
+
+export interface ScopeItem extends EditableItem {
+  templateCode: string; // T1..T8 or "_combined"
+  field: ScopeField;
+}
+
+export interface Requirement extends EditableItem {
   templateCode: string;
   kind: "FR" | "TR";
   originalId: string;
-  text: string;
-  action: ReqAction;
-  tailoring: string;
-  source: string;
+}
+
+/** Page 3 row; templateText/text hold the bullet items separated by newlines. */
+export interface DeliverableRow extends EditableItem {
+  milestoneKey: string;
+  milestone: string;
+  templatePhase: string;
+  phase: string;
+  deadlineOverride: string;
 }
 
 export interface BomRow {
@@ -113,51 +124,80 @@ export interface AppendixAdditions {
 
 export interface WorkPackage {
   id: string;
+  schemaVersion: number;
   mode: "SEPARATE" | "COMBINED";
   templateCodes: string[];
   combinedTitle: string;
   status: WpStatus;
   templateLibraryVersion: string;
   documentControl: DocumentControl;
-  scope: Record<string, ScopeNotes>;
+  scopeItems: ScopeItem[];
+  scopeReviewed: boolean;
   requirements: Requirement[];
   requirementsReviewed: boolean;
+  deliverables: DeliverableRow[];
+  deliverablesReviewed: boolean;
   bomQuantitySource: "ESTIMATION_DETAILS" | "SCOPE_OF_WORK";
   bom: BomRow[];
   stationDistribution: StationRow[];
   appendixAdditions: AppendixAdditions;
   appendixContent: Record<string, string>;
+  deletedAppendices: string[];
   sourceDocumentIds: string[];
 }
 
+export interface DeviationEntry {
+  id: string;
+  key: string;
+  wpId: string;
+  section: string;
+  itemRef: string;
+  changeType: "Edited" | "Deleted" | "Added";
+  templateText: string;
+  newText: string;
+  reason: string;
+  changedBy: string;
+  changedAt: string;
+  registeredBy: string;
+  registeredAt: string;
+  registeredVia: string;
+  status: "Active" | "Reverted";
+}
+
+export const MS_STATUSES = ["Not Started", "In Progress", "Complete", "Not Applicable"] as const;
+export type MsStatus = (typeof MS_STATUSES)[number];
+
+export type DateSource = "loiAward" | "siteAccess" | "gld" | "bau" | EngineeringMilestone;
+
+export type MilestoneRule =
+  | { type: "manual" }
+  | { type: "date"; source: DateSource; offset: number; fallback?: MilestoneRule }
+  | { type: "after"; ref: string; offset: number }
+  | { type: "hypercare"; source: DateSource };
+
 export interface MilestoneActivity {
   id: string;
-  phase: string;
+  number: number;
   milestone: string;
-  isGroup: boolean;
   activity: string;
-  deliverables: string;
-  responsibleTeam: string;
-  supportL1: string;
-  supportL2: string;
-  predecessor: string;
-  challenge: string;
-  comments: string;
-  planStart: string;
-  startDate: string;
-  planDuration: string;
-  endDate: string;
   responsible: string;
-  status: number;
-  deliverableLink: string;
-  workPackageId: string;
+  supportedBy: string;
+  durationDays: string;
+  dueDate: string;
+  dueOverridden: boolean;
+  plannedCompleteDate: string;
+  actualCompleteDate: string;
+  status: MsStatus;
+  comments: string;
+  rule: MilestoneRule;
 }
 
 export interface Artefacts {
   overview: Overview;
   workPackages: WorkPackage[];
-  milestonePlan: { activities: MilestoneActivity[] };
+  milestonePlan: { templateVersion: number; activities: MilestoneActivity[] };
   checklists: unknown[];
+  deviationRegister: DeviationEntry[];
 }
 
 export interface ProjectDocument {
@@ -180,6 +220,7 @@ export interface ProjectSummary {
   workPackages: { count: number; progress: number; byStatus: Record<string, number> };
   milestonePlan: { progress: number; tasks: number; done: number; overdue: number };
   checklists: { count: number; progress: number };
+  deviations?: { active: number };
   overall: number;
   nextMilestone: { key: string; date: string } | null;
 }

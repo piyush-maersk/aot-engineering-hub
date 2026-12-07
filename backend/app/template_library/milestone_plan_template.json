@@ -1,1532 +1,486 @@
 {
-  "source": "AOT Milestone Plan & Deliverables_V2.xlsx",
-  "phases": [
-    "Sales Stage",
-    "Initiate",
-    "Planning",
-    "Execute",
-    "Hypercare",
-    "Complete"
-  ],
-  "milestones": [
+  "templateVersion": 2,
+  "source": "Milestone Plan example 1DC 1.xlsx",
+  "bands": [
     {
-      "key": "MS0",
-      "name": "MS0 – Kick-Off"
+      "key": "MS1",
+      "label": "MS1 - PLANNING",
+      "milestones": [
+        "MS1.1",
+        "MS1.2",
+        "MS1.3"
+      ]
     },
     {
-      "key": "MS1.1",
-      "name": "MS1.1 – Provision of Requirements"
-    },
-    {
-      "key": "MS1.2",
-      "name": "MS1.2 – Provision of Suppliers"
-    },
-    {
-      "key": "MS1.3",
-      "name": "MS1.3 – Provision of Designs"
-    },
-    {
-      "key": "MS2",
-      "name": "MS2 – FAT (Factory Acceptance)"
-    },
-    {
-      "key": "MS3",
-      "name": "MS3 – SAT (Unit Testing & Commissioning)"
-    },
-    {
-      "key": "MS4",
-      "name": "MS4 – UAT (Integration & User Acceptance)"
+      "key": "MS2-4",
+      "label": "MS2-4 EXECUTE",
+      "milestones": [
+        "MS2",
+        "MS3",
+        "MS4"
+      ]
     },
     {
       "key": "MS5",
-      "name": "MS5 – Hypercare"
+      "label": "MS5 - MONITORING",
+      "milestones": [
+        "MS5"
+      ]
     },
     {
       "key": "MS6",
-      "name": "MS6 – BAU (Business as Usual)"
+      "label": "MS6 - BAU",
+      "milestones": [
+        "MS6"
+      ]
     }
   ],
-  "columns": [
-    "Milestone",
-    "Activity",
-    "Deliverables & Workpackages",
-    "Responsible Team",
-    "Support Team (L1)",
-    "Support Team (L2)",
-    "Predecessor Condition",
-    "Challenge",
-    "Additional Comments & Links",
-    "Plan Start",
-    "Start Date",
-    "Plan Duration",
-    "End Date",
-    "Responsible",
-    "Status",
-    "Deliverable Link"
+  "milestones": [
+    {
+      "key": "MS1.1",
+      "name": "MS1.1 Prov. Requirements"
+    },
+    {
+      "key": "MS1.2",
+      "name": "MS1.2 Prov. of Suppliers"
+    },
+    {
+      "key": "MS1.3",
+      "name": "MS1.3 Prov. of Designs"
+    },
+    {
+      "key": "MS2",
+      "name": "MS2 FAT & Delivery"
+    },
+    {
+      "key": "MS3",
+      "name": "MS3 Commissioning & Unit Testing"
+    },
+    {
+      "key": "MS4",
+      "name": "MS4 Integration & User Acceptance"
+    },
+    {
+      "key": "MS5",
+      "name": "MS5 Close/Hypercare"
+    },
+    {
+      "key": "MS6",
+      "name": "MS6 BAU"
+    }
+  ],
+  "statuses": [
+    "Not Started",
+    "In Progress",
+    "Complete",
+    "Not Applicable"
   ],
   "activities": [
     {
-      "phase": "Sales Stage",
-      "milestone": "",
-      "activity": "GatherTech SoW and provide FbM Tech Estimation",
-      "deliverables": "FbM Tech Estimation & SoW",
-      "responsibleTeam": "AOT",
-      "supportL1": "SD, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Sales Stage",
-      "milestone": "",
-      "activity": "Site Due-Diligence *\n*only for specifics project when we need to take over existing network set up",
-      "deliverables": "-Validate network solution",
-      "responsibleTeam": "NRE/ External Vendor",
-      "supportL1": "ON-site IT",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Sales Stage",
-      "milestone": "",
-      "activity": "Validate AOT High Level Solution",
-      "deliverables": "SoW Validation (Integration Strategy - M2M, M2I, M2P)",
-      "responsibleTeam": "AOT",
-      "supportL1": "NRE",
-      "supportL2": "On Site IT (SbM), Cyber",
-      "predecessor": "Site Due-Diligence *",
-      "isGroup": false
-    },
-    {
-      "phase": "Initiate",
-      "milestone": "MS0",
-      "activity": "Internal Kick-Off",
-      "deliverables": "- Jira project",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Initiate",
-      "milestone": "MS0",
-      "activity": "Project Kick-off",
-      "deliverables": "FbM Tech Estimation & SoW",
-      "responsibleTeam": "CIM",
-      "supportL1": "AOT, TCO, SD, TPM",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
+      "id": "MP-01",
+      "number": 1,
       "milestone": "MS1.1",
-      "activity": "Site Due-Diligence\n- Existing sites part of Maersk\n- lease, new building.",
-      "deliverables": "- OT SoW",
-      "responsibleTeam": "ON-site IT / External Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Contract Signing",
+      "responsible": "CIM",
+      "supportedBy": "",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "loiAward",
+        "offset": 0
+      }
     },
     {
-      "phase": "Planning",
+      "id": "MP-02",
+      "number": 2,
       "milestone": "MS1.1",
-      "activity": "Confirm Detail SoW",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "NRE (TSE), SD",
-      "supportL2": "",
-      "predecessor": "- Layout (SD) freezed\n- Business and Opps requirements freezed for Infra (OPs, TCO, SD, Construction.. )\n- SDD document (SD)",
-      "isGroup": false
+      "activity": "Cost Center Finalization",
+      "responsible": "CIM",
+      "supportedBy": "",
+      "comments": "Contract Signing + 1",
+      "rule": {
+        "type": "after",
+        "ref": "MP-01",
+        "offset": 1
+      }
     },
     {
-      "phase": "Planning",
+      "id": "MP-03",
+      "number": 3,
+      "milestone": "MS1.1",
+      "activity": "Layout Finalization",
+      "responsible": "CIM",
+      "supportedBy": "",
+      "comments": "Contract signing +7 (Kick Off date )",
+      "rule": {
+        "type": "after",
+        "ref": "MP-01",
+        "offset": 7
+      }
+    },
+    {
+      "id": "MP-04",
+      "number": 4,
+      "milestone": "MS1.1",
+      "activity": "SoW Confirmation (Automation, IT, OT)",
+      "responsible": "CIM",
+      "supportedBy": "",
+      "comments": "Contract signing +7 (Kick Off date )",
+      "rule": {
+        "type": "after",
+        "ref": "MP-03",
+        "offset": 0
+      }
+    },
+    {
+      "id": "MP-05",
+      "number": 5,
       "milestone": "MS1.1",
       "activity": "AOT Milestone Plan",
-      "deliverables": "-AOT Milestone Plan",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "responsible": "AOT",
+      "supportedBy": "",
+      "comments": "Kick Off + 5",
+      "rule": {
+        "type": "after",
+        "ref": "MP-04",
+        "offset": 5
+      }
     },
     {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Create VSM",
-      "deliverables": "-VSM",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Create Concept Design",
-      "deliverables": "- Concept Design",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Do a High Level Network Design",
-      "deliverables": "- High level network design.",
-      "responsibleTeam": "AOT?",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "- Detailed SoW",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Create Technical Workpackages",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "- Detailed SoW\n- VSM\n- Concept Design",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Perimeter Infrastructure",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Site Internet requirements ( Building layouts, site address, ..)",
-      "deliverables": "1.1 WAN Link",
-      "responsibleTeam": "NRE",
-      "supportL1": "OBS, On Site IT (SbM)",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Cybersecurity requirements",
-      "deliverables": "1.2 Firewalls & Router",
-      "responsibleTeam": "NRE",
-      "supportL1": "OBS, Cyber",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "MDF Infrastructure",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Network configuration requirements",
-      "deliverables": "2.1 Network Switches",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Computing Requirements (Automation, Bartender, …)",
-      "deliverables": "2.2 OT Servers",
-      "responsibleTeam": "AOT or DCE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "IT Network Infrastructure",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Network Requirement for Offices",
-      "deliverables": "3.1  LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "SbM or Construction",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Internet coverage requirements for Offices area",
-      "deliverables": "3.4 WLAN (AP)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "OT Network Infrastructure",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Network Requiremenst for warehouse area ( Packing tables, Control stations, OT devices, ..)",
-      "deliverables": "4.1  LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "SbM or Construction",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Wireless coverage requirements for warehouse area",
-      "deliverables": "4.4 WLAN (AP)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Machine Network Infrastructure",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Network Requiremenst for warehouse area ( Automation solutions, automation  machines,)",
-      "deliverables": "5.1  LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "SbM or Construction",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Wireless coverage & requirements for automation solutuions",
-      "deliverables": "5.4 WLAN (AP)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "IT/ OT Devices",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "IT Equipment requirements / confirmation. Office Equipment (laptops, printers, PCs, screens, meeting rooms..)",
-      "deliverables": "6. Office Equipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "OT Equipment requirements / confirmation",
-      "deliverables": "7. OT Equipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Create Automation Workpackages and to RFP",
-      "deliverables": "Workpackage",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Automation Machines Requirements (RFID, PTLs, PTWS, Cubiscan,…)",
-      "deliverables": "8.1 Automation Machines",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Engineering requirement",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "AOT BOTTS document creation",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Automation Solution Requirements ( GTP, ASRS, Conveyors, AGVs..)",
-      "deliverables": "8.2 Automation Solution",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Engineering requirement",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "AOT BOTTS document creation",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Integration Work Package",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Definition of responsibilities among vendors",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Validation of integration requirements (devices, applications, protocolos)",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Create engineering requirement",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "VSM",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.1",
-      "activity": "Concept Design",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
+      "id": "MP-06",
+      "number": 6,
       "milestone": "MS1.2",
-      "activity": "Automation Solution vendors",
-      "deliverables": "8.2 Automation Solution",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Produce & Deliver Workpackages",
+      "responsible": "AOT",
+      "supportedBy": "",
+      "comments": "Kick Off + 5",
+      "rule": {
+        "type": "after",
+        "ref": "MP-05",
+        "offset": 0
+      }
     },
     {
-      "phase": "Planning",
+      "id": "MP-07",
+      "number": 7,
       "milestone": "MS1.2",
-      "activity": "Vendor quotation",
-      "deliverables": "",
-      "responsibleTeam": "Procurement",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Automation Contract Awarded",
+      "responsible": "AOT",
+      "supportedBy": "Procurement",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS1.2",
+        "offset": 0
+      }
     },
     {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "Vendor assessment",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO Automation Solution",
-      "deliverables": "",
-      "responsibleTeam": "Procurement",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "Automation Machine vendors",
-      "deliverables": "8.1 Automation Machines",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "Vendor quotation",
-      "deliverables": "",
-      "responsibleTeam": "Procurement",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "Vendor assessment",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO Automation Machines",
-      "deliverables": "",
-      "responsibleTeam": "Procurement",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "Hardware Procurement",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO IT Hardware",
-      "deliverables": "6. Office Equipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO OT Hardware",
-      "deliverables": "7. OTEquipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO Change Request - Hardware / equipment (waiting for approval)",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO  ISP",
-      "deliverables": "1.1 WAN Link, 1.2 Firewalls & Router",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "MCS requirements",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "Concept design and VSM",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.2",
-      "activity": "PO WCS Server (incoterm issues related)",
-      "deliverables": "2.2 OT Servers, 2.3 UPS, 2.4 Cooling",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
+      "id": "MP-08",
+      "number": 8,
       "milestone": "MS1.3",
-      "activity": "Automation Detail Design",
-      "deliverables": "8.1 Automation Machines, 8.2 Automation Solution",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Automation Detail Engineering & Integration Design",
+      "responsible": "Automation Vendor",
+      "supportedBy": "",
+      "comments": "Contract award + 10",
+      "rule": {
+        "type": "after",
+        "ref": "MP-07",
+        "offset": 10
+      }
     },
     {
-      "phase": "Planning",
+      "id": "MP-09",
+      "number": 9,
       "milestone": "MS1.3",
-      "activity": "Detal engineering design documents review meeting with vendor",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "BOM & Design Finalization",
+      "responsible": "Network",
+      "supportedBy": "",
+      "comments": "Workpackages + 7",
+      "rule": {
+        "type": "after",
+        "ref": "MP-06",
+        "offset": 7
+      }
     },
     {
-      "phase": "Planning",
+      "id": "MP-10",
+      "number": 10,
       "milestone": "MS1.3",
-      "activity": "Detal engineering design document sign off",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Confirmation AOT Milestone Plan",
+      "responsible": "AOT",
+      "supportedBy": "",
+      "comments": "Workpackages + 7",
+      "rule": {
+        "type": "date",
+        "source": "MS1.3",
+        "offset": 0,
+        "fallback": {
+          "type": "after",
+          "ref": "MP-09",
+          "offset": 0
+        }
+      }
     },
     {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Infrastructure / hardware",
-      "deliverables": "6. Office Equipment ,  7. OT Equipment",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Hardware / equipment assessment",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Integration Work Package (Design)",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Initial definition of integrations and test scenarios",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "Concept design and VSM",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Validation of initial scenarios",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Time Sequence Diagram",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Validate data flows and use cases for the process",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Define systems and systems touch points",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Define data flows",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Validate time sequence diagrams",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Interface Mapping",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Create interface inventory",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Create message description (payload)",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Request development/adjustment of payload or interface",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor, TCO",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Network Design, BOM & Procurement",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Review existing infrastructure.",
-      "deliverables": "LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Generate Heat Map.",
-      "deliverables": "WLAN (AP)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Review wired design.",
-      "deliverables": "LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Request Network BoM",
-      "deliverables": "LAN Active Network ( switches)",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "Low level Network design",
-      "deliverables": "LAN Passive Network (Cabling, patch panels..)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Planning",
-      "milestone": "MS1.3",
-      "activity": "PO Network HW",
-      "deliverables": "",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
+      "id": "MP-11",
+      "number": 11,
       "milestone": "MS2",
-      "activity": "23. Factory Acceptance",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Vendor Quote Finalization",
+      "responsible": "Procurement",
+      "supportedBy": "",
+      "comments": "BOM confirmation +14",
+      "rule": {
+        "type": "after",
+        "ref": "MP-09",
+        "offset": 14
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-12",
+      "number": 12,
       "milestone": "MS2",
-      "activity": "Factory Acceptance testing Automation Machines (RFID, PTL, ..)",
-      "deliverables": "8.1 Automation Machines",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "PO Release",
+      "responsible": "AOT",
+      "supportedBy": "Onsite IT",
+      "comments": "Quote Finalization + 5",
+      "rule": {
+        "type": "after",
+        "ref": "MP-11",
+        "offset": 5
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-13",
+      "number": 13,
       "milestone": "MS2",
-      "activity": "Factory Acceptance testing Automation Solutions ( Conveyors, GTP, …)",
-      "deliverables": "8.2 Automation Solution",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "FAT Testing / Site HW Delivery",
+      "responsible": "Onsite IT",
+      "supportedBy": "",
+      "comments": "PO Release + 8 weeks",
+      "rule": {
+        "type": "after",
+        "ref": "MP-12",
+        "offset": 56
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-14",
+      "number": 14,
       "milestone": "MS2",
-      "activity": "Asset validation",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Automation FAT Testing",
+      "responsible": "AOT",
+      "supportedBy": "",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS2",
+        "offset": 0
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-15",
+      "number": 15,
+      "milestone": "MS2",
+      "activity": "Automation SIMT",
+      "responsible": "AOT",
+      "supportedBy": "",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS2",
+        "offset": 0
+      }
+    },
+    {
+      "id": "MP-16",
+      "number": 16,
+      "milestone": "MS2",
+      "activity": "Site Readiness",
+      "responsible": "CIM",
+      "supportedBy": "Construction",
+      "comments": "TBC",
+      "rule": {
+        "type": "date",
+        "source": "siteAccess",
+        "offset": 0
+      }
+    },
+    {
+      "id": "MP-17",
+      "number": 17,
+      "milestone": "MS2",
+      "activity": "Cabling and Network HW Installation",
+      "responsible": "Network",
+      "supportedBy": "Onsite IT / Construction",
+      "comments": "TBC",
+      "rule": {
+        "type": "date",
+        "source": "MS2",
+        "offset": 0
+      }
+    },
+    {
+      "id": "MP-18",
+      "number": 18,
+      "milestone": "MS2",
+      "activity": "Automation Installation",
+      "responsible": "Automation Vendor",
+      "supportedBy": "",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS2",
+        "offset": 0
+      }
+    },
+    {
+      "id": "MP-19",
+      "number": 19,
       "milestone": "MS3",
-      "activity": "24. Network Commisioning",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Network Commissioning & Readiness (Phase 1)",
+      "responsible": "Network",
+      "supportedBy": "Onsite IT",
+      "comments": "Based on the needs of Automation ie PLC or UT",
+      "rule": {
+        "type": "manual"
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-20",
+      "number": 20,
       "milestone": "MS3",
-      "activity": "Network Physical Installation",
-      "deliverables": "4.1  LAN Passive Network (Cabling, patch panels..)\n5.4 WLAN (AP)",
-      "responsibleTeam": "SbM or Construction",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Network Commissioning & Readiness (Phase 2)",
+      "responsible": "Network",
+      "supportedBy": "Onsite IT",
+      "comments": "Based on non Automation needs (CIM Project Plan)",
+      "rule": {
+        "type": "date",
+        "source": "MS3",
+        "offset": 0
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-21",
+      "number": 21,
       "milestone": "MS3",
-      "activity": "Network Configuration",
-      "deliverables": "4.2 LAN Active Network ( switches)",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Automation Commissioning & UT (WCS, Auto Vendor)",
+      "responsible": "Automation Vendor",
+      "supportedBy": "AOT",
+      "comments": "Automation SIT - 5",
+      "rule": {
+        "type": "after",
+        "ref": "MP-23",
+        "offset": -5
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-22",
+      "number": 22,
       "milestone": "MS3",
-      "activity": "Network Testing",
-      "deliverables": "",
-      "responsibleTeam": "NRE",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "IT/OT Device Commissioning & Readiness",
+      "responsible": "Onsite IT",
+      "supportedBy": "AOT",
+      "comments": "UAT -5",
+      "rule": {
+        "type": "after",
+        "ref": "MP-24",
+        "offset": -5
+      }
     },
     {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "25. IT/ OT Commisioning",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "IT Hardware Setup",
-      "deliverables": "6. Office Equipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "OT Hardware Setup",
-      "deliverables": "7. OTEquipment",
-      "responsibleTeam": "SbM",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "26. Automation Commisioning",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "Automation Solution Physical Installation",
-      "deliverables": "8.2 Automation Solution",
-      "responsibleTeam": "Vendor",
-      "supportL1": "AOT",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "Automation Machines Physical Installation",
-      "deliverables": "8.1 Automation Machines",
-      "responsibleTeam": "Vendor",
-      "supportL1": "AOT",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "27. MCS Server Commisioning",
-      "deliverables": "2.2 OT Servers , 2.3 UPS",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "OS Deployment",
-      "deliverables": "",
-      "responsibleTeam": "AOT or Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "MCS Setup",
-      "deliverables": "",
-      "responsibleTeam": "AOT or Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "28. MCS-Automation Integration",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "Integration with Automation based on defined interfaces",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "AOT or Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "Development/adjustment of interfaces",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "AOT or Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS3",
-      "activity": "Unit testing based on test scenarios SAT",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution",
-      "responsibleTeam": "AOT or Vendor",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
+      "id": "MP-23",
+      "number": 23,
       "milestone": "MS4",
-      "activity": "28. MCS-Automation Integration",
-      "deliverables": "8.3 Automation Integration",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Automation Site Integration Testing",
+      "responsible": "AOT",
+      "supportedBy": "Automation Vendor",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS4",
+        "offset": -5
+      }
     },
     {
-      "phase": "Execute",
+      "id": "MP-24",
+      "number": 24,
       "milestone": "MS4",
-      "activity": "Validate business scenarios and perform adjustments",
-      "deliverables": "",
-      "responsibleTeam": "OPS",
-      "supportL1": "AOT / Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "UAT - Operational Sign Off",
+      "responsible": "Operations",
+      "supportedBy": "",
+      "comments": "CIM Project Plan",
+      "rule": {
+        "type": "date",
+        "source": "MS4",
+        "offset": 0
+      }
     },
     {
-      "phase": "Execute",
-      "milestone": "MS4",
-      "activity": "Execute exception scenarios",
-      "deliverables": "",
-      "responsibleTeam": "OPS",
-      "supportL1": "AOT / Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS4",
-      "activity": "Validate KPIs",
-      "deliverables": "",
-      "responsibleTeam": "OPS",
-      "supportL1": "AOT / Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Execute",
-      "milestone": "MS4",
-      "activity": "Perform volume testing",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution",
-      "responsibleTeam": "OPS",
-      "supportL1": "AOT / Vendor",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
+      "id": "MP-25",
+      "number": 25,
       "milestone": "MS5",
-      "activity": "32. Support model",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution,",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
+      "activity": "Automation support contract",
+      "responsible": "AOT",
+      "supportedBy": "Procurement",
+      "comments": "Go-live date",
+      "rule": {
+        "type": "date",
+        "source": "gld",
+        "offset": 0
+      }
     },
     {
-      "phase": "Hypercare",
+      "id": "MP-26",
+      "number": 26,
       "milestone": "MS5",
-      "activity": "Support model",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Go-Live",
+      "responsible": "Operations",
+      "supportedBy": "",
+      "comments": "Go-live date",
+      "rule": {
+        "type": "date",
+        "source": "gld",
+        "offset": 0
+      }
     },
     {
-      "phase": "Hypercare",
+      "id": "MP-27",
+      "number": 27,
       "milestone": "MS5",
-      "activity": "Determine operative support requirements for AOT",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Project Hypercare",
+      "responsible": "AOT",
+      "supportedBy": "Network / Onsite IT / Automation Vendor",
+      "comments": "Go-live date +7 (manual) or +30 days (automation)",
+      "rule": {
+        "type": "hypercare",
+        "source": "gld"
+      }
     },
     {
-      "phase": "Hypercare",
+      "id": "MP-28",
+      "number": 28,
       "milestone": "MS5",
-      "activity": "Define RACI and communication channles with vendors",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "AOT Reliability Testing",
+      "responsible": "AOT",
+      "supportedBy": "Automation Vendor",
+      "comments": "Go-live date +7 (manual) or +30 days (automation)",
+      "rule": {
+        "type": "hypercare",
+        "source": "gld"
+      }
     },
     {
-      "phase": "Hypercare",
+      "id": "MP-29",
+      "number": 29,
       "milestone": "MS5",
-      "activity": "Agree and release support model",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "33. Onboarding of applications into architecture DB",
-      "deliverables": "2.2 OT Servers",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Identify new apps to be onboarded related to the project",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Onboard them in the system",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "34. OTS Checklist",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution,",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Validate all the documentation required for hand-over to support is ready",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Execute checklist",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Notify to operations",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "35. Issue & Risk log",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution,",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Create issue and risk log for hypercare",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Follow-up and ensure closing of issues",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Close issue and risk log",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "36. Readiness report",
-      "deliverables": "8.1 Automation Machines , 8.2 Automation Solution,",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Generate readiness report",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Hypercare",
-      "milestone": "MS5",
-      "activity": "Communicate to operations",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "Vendor / Ops",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "37. Follow-up with operations",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "Establish communication channel with operations for AOT",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "38. Follow-up with vendors",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "Establish regular calls with vendor to address specific topics",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "39. AOT operational metrics",
-      "deliverables": "",
-      "responsibleTeam": "",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": true
-    },
-    {
-      "phase": "Complete",
-      "milestone": "MS6",
-      "activity": "Establish specific metrics within the AOT scope",
-      "deliverables": "",
-      "responsibleTeam": "AOT",
-      "supportL1": "",
-      "supportL2": "",
-      "predecessor": "",
-      "isGroup": false
+      "activity": "Sign Off",
+      "responsible": "Operations",
+      "supportedBy": "",
+      "comments": "Go-live date +7 (manual) or +30 days (automation)",
+      "rule": {
+        "type": "hypercare",
+        "source": "gld"
+      }
     }
   ]
 }

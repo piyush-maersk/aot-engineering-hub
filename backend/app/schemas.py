@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 PROJECT_STATUSES = ("Planning", "Execution", "Go Live", "Hypercare", "Completed (BAU)", "On Hold")
 WP_STATUSES = ("Draft", "In Review", "Approved", "Issued")
-REQ_ACTIONS = ("KEEP", "TAILOR", "EXCLUDE", "ADD")
+ITEM_STATUSES = ("template", "edited", "deleted", "added")
+MS_STATUSES = ("Not Started", "In Progress", "Complete", "Not Applicable")
 DOC_ROLES = ("BOM", "Estimation", "Concept", "BRD", "Layout", "Other")  # B2 precedence order (after PART A)
 ENGINEERING_MILESTONES = ("MS1.1", "MS1.2", "MS1.3", "MS2", "MS3", "MS4", "MS5", "MS6")
 
@@ -75,23 +76,36 @@ class DocumentControl(Lenient):
     aotEngineerOwner: str = ""
 
 
-class ScopeNotes(Lenient):
-    """B8 – only Objective and Coverage get a 'For this project, ...' sentence."""
-    objectiveNote: str = ""
-    coverageNote: str = ""
-    exclusions: list[dict] = Field(default_factory=list)   # [{item, source}]
-    reviewed: bool = False
-
-
-class Requirement(Lenient):
+class EditableItem(Lenient):
+    """A template row the user may edit, delete or add. Every change needs a reason (deviation tracking)."""
     key: str
-    templateCode: str = ""        # T1..T8 ("" for ADD without template)
+    templateText: str = ""        # template text (requirements: appendix letters already canonical)
+    text: str = ""                # current text
+    status: Literal[ITEM_STATUSES] = "template"  # type: ignore[valid-type]
+    reason: str = ""
+    confirmed: bool = False       # "done editing" checkbox
+    editedBy: str = ""
+    editedAt: str = ""
+
+
+class ScopeItem(EditableItem):
+    templateCode: str = ""        # T1..T8, or "_combined" for the fixed COMBINED standards text
+    field: Literal["objective", "coverage", "standards", "clarifications", "exclusions"] = "objective"
+
+
+class Requirement(EditableItem):
+    templateCode: str = ""
     kind: Literal["FR", "TR"]
-    originalId: str = ""          # template id, e.g. FR-03 ("" for ADD)
-    text: str = ""                # template text verbatim (or the added requirement)
-    action: Literal[REQ_ACTIONS] = "KEEP"  # type: ignore[valid-type]
-    tailoring: str = ""           # "For this project, <fact(s)>." (max 35 words)
-    source: str = ""
+    originalId: str = ""          # template id, e.g. FR-03 ("" for added rows)
+
+
+class DeliverableRow(EditableItem):
+    """Page 3 row. templateText/text hold the bullet items joined by newlines."""
+    milestoneKey: str = ""
+    milestone: str = ""
+    templatePhase: str = ""
+    phase: str = ""
+    deadlineOverride: str = ""    # ISO date; empty = engineering milestone date
 
 
 class BomRow(Lenient):
@@ -114,49 +128,69 @@ class AppendixAdditions(Lenient):
 
 class WorkPackage(Lenient):
     id: str                                         # WP-01
+    schemaVersion: int = 2
     mode: Literal["SEPARATE", "COMBINED"] = "SEPARATE"
     templateCodes: list[str] = Field(default_factory=list)
     combinedTitle: str = "IT-OT Automation"
     status: Literal[WP_STATUSES] = "Draft"  # type: ignore[valid-type]
     templateLibraryVersion: str = ""
     documentControl: DocumentControl = Field(default_factory=DocumentControl)
-    scope: dict[str, ScopeNotes] = Field(default_factory=dict)      # per template code
+    scopeItems: list[ScopeItem] = Field(default_factory=list)
+    scopeReviewed: bool = False
     requirements: list[Requirement] = Field(default_factory=list)
     requirementsReviewed: bool = False
+    deliverables: list[DeliverableRow] = Field(default_factory=list)
+    deliverablesReviewed: bool = False
     bomQuantitySource: Literal["ESTIMATION_DETAILS", "SCOPE_OF_WORK"] = "ESTIMATION_DETAILS"
     bom: list[BomRow] = Field(default_factory=list)
     stationDistribution: list[dict] = Field(default_factory=list)  # [{area, quantity}]
     appendixAdditions: AppendixAdditions = Field(default_factory=AppendixAdditions)
     appendixContent: dict[str, str] = Field(default_factory=dict)  # canonical letter A..J -> text
+    deletedAppendices: list[str] = Field(default_factory=list)     # canonical letters removed by the user
     sourceDocumentIds: list[str] = Field(default_factory=list)
 
 
+class DeviationEntry(Lenient):
+    """Registered deviation from the template (written when a work package is previewed or exported)."""
+    id: str                                         # DEV-001
+    key: str                                        # <wpId>:<section>:<itemKey>
+    wpId: str
+    section: str
+    itemRef: str = ""
+    changeType: Literal["Edited", "Deleted", "Added"]
+    templateText: str = ""
+    newText: str = ""
+    reason: str = ""
+    changedBy: str = ""
+    changedAt: str = ""
+    registeredBy: str = ""
+    registeredAt: str = ""
+    registeredVia: str = ""
+    status: Literal["Active", "Reverted"] = "Active"
+
+
 class MilestoneActivity(Lenient):
-    """One row of the AOT Milestone Plan workbook."""
-    id: str                                         # MP-001
-    phase: str = ""
-    milestone: str = ""
-    isGroup: bool = False
+    """One row of the AOT Milestone Plan (optimized template, 29 rows)."""
+    id: str                                         # MP-01
+    number: int = 0
+    milestone: str = ""                             # MS1.1 … MS6
     activity: str = ""
-    deliverables: str = ""
-    responsibleTeam: str = ""
-    supportL1: str = ""
-    supportL2: str = ""
-    predecessor: str = ""
-    challenge: str = ""
-    comments: str = ""
-    planStart: str = ""
-    startDate: str = ""
-    planDuration: str = ""
-    endDate: str = ""
     responsible: str = ""
-    status: float = Field(default=0, ge=0, le=100)  # % complete (workbook stores 0..1)
-    deliverableLink: str = ""
-    workPackageId: str = ""
+    supportedBy: str = ""
+    durationDays: str = ""
+    dueDate: str = ""                               # ISO; calculated from the rule unless overridden
+    dueOverridden: bool = False
+    plannedCompleteDate: str = ""
+    actualCompleteDate: str = ""
+    status: Literal[MS_STATUSES] = "Not Started"  # type: ignore[valid-type]
+    comments: str = ""
+    rule: dict = Field(default_factory=lambda: {"type": "manual"})
 
 
 class MilestonePlan(Lenient):
+    templateVersion: int = 2
     activities: list[MilestoneActivity] = Field(default_factory=list)
+
 
 
 class Artefacts(Lenient):
@@ -164,6 +198,7 @@ class Artefacts(Lenient):
     workPackages: list[WorkPackage] = Field(default_factory=list)
     milestonePlan: MilestonePlan = Field(default_factory=MilestonePlan)
     checklists: list[dict] = Field(default_factory=list)  # reserved – checklist module not defined yet
+    deviationRegister: list[DeviationEntry] = Field(default_factory=list)
 
 
 class ProjectDocument(Lenient):

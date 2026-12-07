@@ -13,7 +13,7 @@ router = APIRouter()
 
 @router.get("/", tags=["root"])
 async def root():
-    return {"name": "AOT Playbook Deliverables API"}
+    return {"name": "AOT Engineering Hub API"}
 
 
 @router.get("/health", tags=["root"])

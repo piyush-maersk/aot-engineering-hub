@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { api, fetchBlobUrl } from "../../api/client";
+import { api } from "../../api/client";
 import { useDocuments } from "../../api/queries";
+import { DownloadIcon, EyeIcon } from "../../components/icons";
 import { Badge, Button, Card, EmptyState, Select, fmtDateTime } from "../../components/ui";
 import { DOC_ROLES, type DocRole, type SourceDocument } from "../../domain/types";
 import { FIELD_LABELS } from "../../modules/overview/fields";
+import { DocumentViewer, downloadDocument } from "./DocumentViewer";
 
 const ROLE_HINT: Record<DocRole, string> = {
   Estimation: "Estimation workbook (.xlsx) – customer, site, area, hardware quantities",
@@ -33,6 +35,7 @@ export function DocumentsPanel({ projectId, readOnly }: { projectId: string; rea
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<SourceDocument | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["documents", projectId] });
 
@@ -65,14 +68,7 @@ export function DocumentsPanel({ projectId, readOnly }: { projectId: string; rea
     await refresh();
   };
 
-  const download = async (d: SourceDocument) => {
-    const url = await fetchBlobUrl(`/projects/${projectId}/documents/${d.id}/file`);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = d.filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  };
+  const download = (d: SourceDocument) => downloadDocument(projectId, d);
 
   return (
     <Card title="Source documents" actions={<Badge tone="grey">BRD · Estimation · BOM · Concept · Layout</Badge>}>
@@ -100,25 +96,34 @@ export function DocumentsPanel({ projectId, readOnly }: { projectId: string; rea
               <tbody>
                 {docs.data.map((d) => (
                   <FragmentRow key={d.id} d={d} open={open === d.id} onToggle={() => setOpen(open === d.id ? null : d.id)}
-                    onRole={(r) => void changeRole(d, r)} onRemove={() => void remove(d)} onDownload={() => void download(d)} readOnly={readOnly} />
+                    onRole={(r) => void changeRole(d, r)} onRemove={() => void remove(d)} onDownload={() => void download(d)}
+                    onView={() => setViewing(d)} readOnly={readOnly} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
       </div>
+      {viewing && <DocumentViewer projectId={projectId} doc={viewing} onClose={() => setViewing(null)} />}
     </Card>
   );
 }
 
-function FragmentRow({ d, open, onToggle, onRole, onRemove, onDownload, readOnly }: {
-  d: SourceDocument; open: boolean; onToggle: () => void; onRole: (r: DocRole) => void; onRemove: () => void; onDownload: () => void; readOnly?: boolean;
+function FragmentRow({ d, open, onToggle, onRole, onRemove, onDownload, onView, readOnly }: {
+  d: SourceDocument; open: boolean; onToggle: () => void; onRole: (r: DocRole) => void; onRemove: () => void; onDownload: () => void;
+  onView: () => void; readOnly?: boolean;
 }) {
   const ex = d.extraction ?? { suggestions: [], bom: [], error: "", isLayoutCandidate: false, textPreview: "" };
   return (
     <>
       <tr>
-        <td><button className="btn ghost sm" onClick={onDownload} title="Download">{d.filename}</button></td>
+        <td>
+          <div className="row" style={{ flexWrap: "nowrap", gap: 4 }}>
+            <button className="btn ghost sm" onClick={onView} title="View">{d.filename}</button>
+            <button className="icon-btn" onClick={onView} title="View"><EyeIcon /></button>
+            <button className="icon-btn" onClick={onDownload} title="Download"><DownloadIcon /></button>
+          </div>
+        </td>
         <td style={{ minWidth: 200 }}>
           <Select value={d.role} onChange={onRole} options={DOC_ROLES} disabled={readOnly} className="input-sm" title={ROLE_HINT[d.role]} />
         </td>

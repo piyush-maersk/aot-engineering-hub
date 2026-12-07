@@ -87,13 +87,21 @@ async def _audit(conn: AsyncConnection, project_id: str, user: User, action: str
 
 def seed_milestone_plan() -> list[dict]:
     rows = []
-    for i, a in enumerate(milestone_plan_template()["activities"], start=1):
+    for a in milestone_plan_template()["activities"]:
         rows.append({
-            "id": f"MP-{i:03d}", **a, "challenge": "", "comments": "", "planStart": "", "startDate": "",
-            "planDuration": "", "endDate": "", "responsible": "", "status": 0, "deliverableLink": "",
-            "workPackageId": "",
+            **a, "durationDays": "", "dueDate": "", "dueOverridden": False, "plannedCompleteDate": "",
+            "actualCompleteDate": "", "status": "Not Started",
         })
     return rows
+
+
+def migrate_document(doc: dict) -> dict:
+    """Replace milestone plans created before the optimized 29-row template (agreed: old data is dropped)."""
+    plan = doc.get("artefacts", {}).get("milestonePlan") or {}
+    if plan.get("templateVersion") != milestone_plan_template()["templateVersion"]:
+        doc["artefacts"]["milestonePlan"] = {
+            "templateVersion": milestone_plan_template()["templateVersion"], "activities": seed_milestone_plan()}
+    return doc
 
 
 def new_document(project_id: str, req: CreateProjectRequest) -> dict:
@@ -101,7 +109,8 @@ def new_document(project_id: str, req: CreateProjectRequest) -> dict:
         "project": {"id": project_id, "name": req.name, "status": req.status, "description": req.description},
         "artefacts": {
             "overview": {"projectDetails": req.projectDetails.model_dump()},
-            "milestonePlan": {"activities": seed_milestone_plan() if req.seedMilestonePlan else []},
+            "milestonePlan": {"templateVersion": milestone_plan_template()["templateVersion"],
+                              "activities": seed_milestone_plan() if req.seedMilestonePlan else []},
         },
     })
     return doc.model_dump(mode="json")
@@ -143,7 +152,7 @@ async def get_project(project_id: str) -> dict:
             project_snapshots.c.revision == row.revision)))).scalar()
     if snap is None:
         raise NotFound()
-    return {**snap, **_row_meta(row)}
+    return {**migrate_document(snap), **_row_meta(row)}
 
 
 async def save_project(project_id: str, doc: ProjectDocument, base_revision: int | None, user: User) -> dict:
@@ -210,6 +219,12 @@ def _diff(old: dict | None, new: dict) -> list[tuple[str, str, str, str]]:
     if old.get("project", {}).get("status") != new["project"].get("status"):
         out.append(("status", "project", new["project"]["id"],
                     f"{old.get('project', {}).get('status')} -> {new['project'].get('status')}"))
+    old_dev = {d["key"]: d for d in old.get("artefacts", {}).get("deviationRegister", [])}
+    for d in new["artefacts"].get("deviationRegister", []):
+        prev = old_dev.get(d["key"])
+        if prev is None or (prev.get("registeredAt"), prev.get("status")) != (d.get("registeredAt"), d.get("status")):
+            action = "reverted" if d.get("status") == "Reverted" else "registered"
+            out.append((action, "deviation", d["id"], f"{d['wpId']} · {d['section']} · {d.get('itemRef', '')}"))
     return out
 
 
@@ -233,11 +248,11 @@ async def _refresh_tables(conn: AsyncConnection, project_id: str, doc: dict) -> 
                                 "completeness": work_package_completeness(wp, overview)})
             if wp_rows:
                 await conn.execute(insert(work_packages), wp_rows)
-            ms_rows = [{"project_id": project_id, "id": a["id"], "phase": a.get("phase", ""),
+            ms_rows = [{"project_id": project_id, "id": a["id"], "number": int(a.get("number") or 0),
                         "milestone": a.get("milestone", ""), "activity": a.get("activity", ""),
-                        "responsible": a.get("responsible", ""), "start_date": a.get("startDate", ""),
-                        "end_date": a.get("endDate", ""), "status": float(a.get("status") or 0),
-                        "is_group": bool(a.get("isGroup"))}
+                        "responsible": a.get("responsible", ""), "due_date": a.get("dueDate", ""),
+                        "actual_complete_date": a.get("actualCompleteDate", ""),
+                        "status": str(a.get("status") or "Not Started")}
                        for a in doc["artefacts"].get("milestonePlan", {}).get("activities", [])]
             if ms_rows:
                 await conn.execute(insert(milestone_activities), ms_rows)
@@ -299,7 +314,7 @@ async def get_version(project_id: str, revision: int) -> dict:
             project_snapshots.c.revision == revision)))).scalar()
     if doc is None:
         raise NotFound()
-    return doc
+    return migrate_document(doc)
 
 
 async def touch_presence(project_id: str, user: User, mode: str) -> dict:

@@ -1,138 +1,98 @@
-import { Fragment, useState } from "react";
-import { Badge, Button, Card, Checkbox, Select, TextArea, TextInput } from "../../../components/ui";
-import { sortCodes, uid, wordCount } from "../../../domain/factory";
-import { buildRequirements, remapAppendixRefs } from "../../../domain/render";
+import { Fragment } from "react";
+import { useCurrentUser } from "../../../auth/useCurrentUser";
+import { Badge, Button, Card, Checkbox, TextArea } from "../../../components/ui";
+import { toCanonicalLetters, toDisplayLetters } from "../../../domain/appendix";
+import { sortCodes, uid } from "../../../domain/factory";
+import { buildRequirements, finalRequirementIds, orderedRequirements } from "../../../domain/render";
 import type { TemplateLibrary } from "../../../domain/templates";
 import type { Requirement } from "../../../domain/types";
+import { ItemRow } from "../../../features/deviations/ItemRow";
 import { useWorkPackage } from "../useWorkPackage";
-
-const ACTION_HELP: Record<string, string> = {
-  KEEP: "Applies; no project fact adds information → template text verbatim.",
-  TAILOR: "Applies and a source has a related fact → verbatim + one “For this project, …” sentence (max 35 words).",
-  EXCLUDE: "Only if every estimation row for the subject is 0 and nothing else mentions it, or a source marks it out of scope. When in doubt → KEEP.",
-};
 
 export function RequirementsStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary }) {
   const { wp, updateWp, readOnly } = useWorkPackage(wpId);
-  const [preview, setPreview] = useState(false);
+  const me = useCurrentUser();
   if (!wp) return null;
-  const codes = sortCodes(wp.templateCodes);
-  const counts = { KEEP: 0, TAILOR: 0, EXCLUDE: 0, ADD: 0 } as Record<string, number>;
-  wp.requirements.forEach((r) => counts[r.action]++);
-  const issues = wp.requirements.filter((r) =>
-    (r.action === "TAILOR" && (!r.tailoring.trim() || wordCount(r.tailoring) > 35)) ||
-    (r.action === "ADD" && (!r.text.trim() || wordCount(r.text) > 35)) ||
-    ((r.action === "EXCLUDE" || r.action === "TAILOR" || r.action === "ADD") && !r.source.trim()));
+  const user = me.data?.name ?? "";
+  const deleted = wp.deletedAppendices ?? [];
+  const ids = finalRequirementIds(wp, lib);
+  const counts = { edited: 0, deleted: 0, added: 0 } as Record<string, number>;
+  wp.requirements.forEach((r) => { if (r.status !== "template") counts[r.status]++; });
+  const pending = wp.requirements.filter((r) => r.status !== "template" && (!r.reason.trim() || (r.status !== "deleted" && !r.confirmed)));
 
-  const patch = (key: string, changes: Partial<Requirement>) => updateWp((w) => {
+  const patch = (key: string) => (changes: Partial<Requirement>) => updateWp((w) => {
     const r = w.requirements.find((x) => x.key === key);
     if (r) Object.assign(r, changes);
+    w.requirementsReviewed = false;
   });
+  const remove = (key: string) => () => updateWp((w) => { w.requirements = w.requirements.filter((r) => r.key !== key); });
   const add = (code: string, kind: "FR" | "TR") => updateWp((w) => {
-    const req: Requirement = { key: `ADD-${uid()}`, templateCode: code, kind, originalId: "", text: "The solution shall ", action: "ADD", tailoring: "", source: "" };
+    const req: Requirement = { key: `ADD-${uid()}`, templateCode: code, kind, originalId: "", templateText: "", text: "The solution shall ",
+      status: "added", reason: "", confirmed: false, editedBy: user, editedAt: new Date().toISOString() };
     const lastIdx = w.requirements.map((r) => r.templateCode === code && r.kind === kind).lastIndexOf(true);
     w.requirements.splice(lastIdx + 1, 0, req);
+    w.requirementsReviewed = false;
   });
-  const remove = (key: string) => updateWp((w) => { w.requirements = w.requirements.filter((r) => r.key !== key); });
 
   return (
     <>
-      <Card title="2. Requirements – decisions" actions={
+      <Card title="2. Requirements" actions={
         <>
-          {Object.entries(counts).map(([k, v]) => <Badge key={k} tone={k === "EXCLUDE" ? "red" : k === "TAILOR" ? "amber" : k === "ADD" ? "green" : undefined}>{k} {v}</Badge>)}
-          <Button size="sm" variant="secondary" onClick={() => setPreview((p) => !p)}>{preview ? "Edit decisions" : "Preview numbering"}</Button>
+          <Badge tone="amber">Edited {counts.edited}</Badge>
+          <Badge tone="red">Deleted {counts.deleted}</Badge>
+          <Badge tone="green">Added {counts.added}</Badge>
         </>
       }>
-        <div className="grid cols-3" style={{ fontSize: "0.82rem" }}>
-          {Object.entries(ACTION_HELP).map(([k, v]) => <div key={k}><strong>{k}</strong> – <span className="muted">{v}</span></div>)}
-        </div>
-        <div className="muted" style={{ fontSize: "0.82rem", marginTop: 6 }}>
-          <strong>ADD</strong> – only when a source states an explicit need not covered by any template requirement: “The solution shall &lt;need&gt;.” (max 35 words, source required). Appendix references are rewritten to the canonical Appendix A–J automatically.
-        </div>
+        <p className="muted" style={{ fontSize: "0.85rem", margin: 0 }}>
+          Use the pencil to edit a requirement and the trash icon to delete it. Every change needs a reason and is tracked as a deviation
+          from the template. Final IDs are renumbered automatically; appendix letters follow the appendix (re-lettered after deletions).
+        </p>
       </Card>
 
-      {preview ? (
-        (["FR", "TR"] as const).map((kind) => (
-          <Card key={kind} title={kind === "FR" ? "2.1 Functional Requirements" : "2.2 Technical Requirements"}>
-            <div className="table-wrap">
-              <table className="data">
-                <thead><tr><th style={{ width: 110 }}>ID</th><th>Requirement</th></tr></thead>
-                <tbody>
-                  {buildRequirements(wp, lib, kind).map((r, i) => r.header
-                    ? <tr key={i} className="group"><td colSpan={2}>{r.text}</td></tr>
-                    : <tr key={i}><td><strong>{r.id}</strong></td><td>{r.text}</td></tr>)}
-                </tbody>
-              </table>
-            </div>
+      {sortCodes(wp.templateCodes).map((code) => {
+        const t = lib.templates.find((x) => x.code === code);
+        if (!t) return null;
+        return (
+          <Card key={code} title={`${code} · ${t.name}`}>
+            {(["FR", "TR"] as const).map((kind) => (
+              <Fragment key={kind}>
+                <div className="row between" style={{ margin: "0.5rem 0" }}>
+                  <h4 style={{ margin: 0 }}>{kind === "FR" ? "2.1 Functional requirements" : "2.2 Technical requirements"}</h4>
+                  {!readOnly && <Button size="sm" variant="secondary" onClick={() => add(code, kind)}>+ Add {kind}</Button>}
+                </div>
+                <div className="item-list mb">
+                  {orderedRequirements(wp, code, kind).map((r) => (
+                    <ItemRow key={r.key} item={r} user={user} readOnly={readOnly}
+                      idLabel={<><strong>{ids[r.key] ?? "–"}</strong>{r.originalId && <small className="muted">template {r.originalId}</small>}</>}
+                      view={<div>{toDisplayLetters(r.text, deleted)}</div>}
+                      editor={<TextArea rows={3} value={toDisplayLetters(r.text, deleted)} autoFocus
+                        onChange={(v) => patch(r.key)({ text: toCanonicalLetters(v, deleted) })} />}
+                      changed={(i) => i.text.trim() !== i.templateText.trim()}
+                      resetFields={{ text: r.templateText }}
+                      actions={{ patch: patch(r.key), remove: remove(r.key) }} />
+                  ))}
+                </div>
+              </Fragment>
+            ))}
           </Card>
-        ))
-      ) : (
-        codes.map((code) => {
-          const t = lib.templates.find((x) => x.code === code);
-          if (!t) return null;
-          return (
-            <Card key={code} title={`${code} · ${t.name}`}>
-              {(["FR", "TR"] as const).map((kind) => (
-                <Fragment key={kind}>
-                  <div className="row between" style={{ margin: "0.5rem 0" }}>
-                    <h4 style={{ margin: 0 }}>{kind === "FR" ? "Functional requirements" : "Technical requirements"}</h4>
-                    {!readOnly && <Button size="sm" variant="secondary" onClick={() => add(code, kind)}>+ Add {kind}</Button>}
-                  </div>
-                  <div className="table-wrap mb">
-                    <table className="data">
-                      <thead><tr><th style={{ width: 80 }}>Template ID</th><th>Requirement</th><th style={{ width: 130 }}>Action</th><th style={{ width: 230 }}>Source</th></tr></thead>
-                      <tbody>
-                        {wp.requirements.filter((r) => r.templateCode === code && r.kind === kind).map((r) => {
-                          const words = wordCount(r.action === "ADD" ? r.text : r.tailoring);
-                          return (
-                            <tr key={r.key} className={r.action === "EXCLUDE" ? "excluded" : undefined}>
-                              <td><strong>{r.originalId || "new"}</strong></td>
-                              <td>
-                                {r.action === "ADD" ? (
-                                  <TextArea rows={2} value={r.text} disabled={readOnly} onChange={(v) => patch(r.key, { text: v })} />
-                                ) : (
-                                  <div>{remapAppendixRefs(r.text, t)}</div>
-                                )}
-                                {r.action === "TAILOR" && (
-                                  <TextArea rows={2} className="mt" value={r.tailoring} disabled={readOnly} placeholder="For this project, …"
-                                    onChange={(v) => patch(r.key, { tailoring: v })} style={{ marginTop: 6 }} />
-                                )}
-                                {(r.action === "TAILOR" || r.action === "ADD") && (
-                                  <small style={{ color: words > 35 ? "var(--red)" : "var(--muted)" }}>{words}/35 words · no quantities, model numbers or costs</small>
-                                )}
-                              </td>
-                              <td>
-                                {r.action === "ADD" ? (
-                                  <div className="stack" style={{ gap: 4 }}>
-                                    <Badge tone="green">ADD</Badge>
-                                    {!readOnly && <Button variant="ghost" size="sm" onClick={() => remove(r.key)}>Remove</Button>}
-                                  </div>
-                                ) : (
-                                  <Select className="input-sm" value={r.action} disabled={readOnly} onChange={(v) => patch(r.key, { action: v })} options={["KEEP", "TAILOR", "EXCLUDE"] as const} />
-                                )}
-                              </td>
-                              <td>
-                                {r.action !== "KEEP" && (
-                                  <TextInput className="input-sm" value={r.source} disabled={readOnly} placeholder="Source document / reason" onChange={(v) => patch(r.key, { source: v })}
-                                    style={!r.source.trim() ? { borderColor: "var(--amber)" } : undefined} />
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </Fragment>
-              ))}
-            </Card>
-          );
-        })
-      )}
+        );
+      })}
 
-      <Card>
-        {issues.length > 0 && <div className="banner warn mb">{issues.length} requirement decision(s) need attention: TAILOR needs a sentence of max 35 words; TAILOR, EXCLUDE and ADD need a source.</div>}
-        <Checkbox checked={wp.requirementsReviewed} disabled={readOnly || issues.length > 0} label="All functional and technical requirements reviewed"
+      <Card title="Rendered requirements">
+        {(["FR", "TR"] as const).map((kind) => (
+          <div key={kind} className="table-wrap mb">
+            <table className="data">
+              <thead><tr><th style={{ width: 110 }}>ID</th><th>{kind === "FR" ? "2.1 Functional Requirements" : "2.2 Technical Requirements"}</th></tr></thead>
+              <tbody>
+                {buildRequirements(wp, lib, kind).map((r, i) => r.header
+                  ? <tr key={i} className="group"><td colSpan={2}>{r.text}</td></tr>
+                  : <tr key={i}><td><strong>{r.id}</strong></td><td>{r.text}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {pending.length > 0 && <div className="banner warn mb">{pending.length} change(s) still need a reason or “Done editing”.</div>}
+        <Checkbox checked={wp.requirementsReviewed} disabled={readOnly || pending.length > 0} label="All functional and technical requirements reviewed"
           onChange={(on) => updateWp((w) => { w.requirementsReviewed = on; })} />
       </Card>
     </>

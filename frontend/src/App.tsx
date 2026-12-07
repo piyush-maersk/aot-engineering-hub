@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { Loading } from "./components/ui";
+import { DeviationsView } from "./features/deviations/DeviationViews";
 import { AppShell } from "./layout/AppShell";
 import { ChecklistsView } from "./modules/checklists/ChecklistsView";
 import { MilestonePlanView } from "./modules/milestones/MilestonePlanView";
@@ -44,6 +45,7 @@ export function App() {
                 <Route path="work-packages/:wpId/:step" element={<WorkPackageEditor />} />
                 <Route path="checklists" element={<ChecklistsView />} />
                 <Route path="activity" element={<ActivityView />} />
+                <Route path="deviations" element={<DeviationsView />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

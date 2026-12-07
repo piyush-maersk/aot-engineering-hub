@@ -3,7 +3,28 @@
 import { produce, type Draft } from "immer";
 import { create } from "zustand";
 import { api, ApiError } from "../api/client";
-import type { LoadedProject, ProjectDocument } from "../domain/types";
+import { migrateWorkPackage } from "../domain/factory";
+import { applySchedule } from "../domain/milestones";
+import type { TemplateLibrary } from "../domain/templates";
+import type { LoadedProject, ProjectDocument, WorkPackage } from "../domain/types";
+
+let libraryPromise: Promise<TemplateLibrary> | null = null;
+const libraryOnce = () => (libraryPromise ??= api<TemplateLibrary>("/templates/work-packages").catch((e) => {
+  libraryPromise = null;
+  throw e;
+}));
+
+/** Upgrade documents saved by older versions and apply the milestone schedule. Returns the same object if unchanged. */
+function normalize(doc: ProjectDocument, lib: TemplateLibrary): ProjectDocument {
+  return produce(doc, (d) => {
+    const a = d.artefacts as ProjectDocument["artefacts"];
+    a.deviationRegister ??= [];
+    a.workPackages.forEach((wp, i) => {
+      if ((wp as WorkPackage).schemaVersion !== 2) a.workPackages[i] = migrateWorkPackage(wp as WorkPackage, lib);
+    });
+    applySchedule(a);
+  });
+}
 
 export type SaveState = "idle" | "dirty" | "saving" | "saved" | "conflict" | "deleted" | "error" | "readonly";
 
@@ -62,17 +83,21 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set({ projectId: id, doc: null, revision: null, saveState: "idle", conflict: null, error: "", recovered: false });
     try {
       const loaded = await api<LoadedProject>(`/projects/${id}`);
+      const lib = await libraryOnce();
       if (get().projectId !== id) return;
-      const doc: ProjectDocument = { project: loaded.project, artefacts: loaded.artefacts };
+      const original: ProjectDocument = { project: loaded.project, artefacts: loaded.artefacts };
+      const doc = normalize(original, lib);
       const raw = localStorage.getItem(backupKey(id));
       const saved = raw ? (JSON.parse(raw) as { baseRevision: number; doc: ProjectDocument }) : null;
       if (saved && saved.baseRevision === loaded.revision) {
         // Unsaved edits from a previous session on top of the same server revision – recover them.
-        set({ doc: saved.doc, revision: loaded.revision, saveState: "dirty", lastSavedAt: loaded.updatedAt, recovered: true });
+        set({ doc: normalize(saved.doc, lib), revision: loaded.revision, saveState: "dirty", lastSavedAt: loaded.updatedAt, recovered: true });
         schedule(get);
       } else {
         localStorage.removeItem(backupKey(id));
-        set({ doc, revision: loaded.revision, saveState: "saved", lastSavedAt: loaded.updatedAt });
+        const upgraded = doc !== original;
+        set({ doc, revision: loaded.revision, saveState: upgraded ? "dirty" : "saved", lastSavedAt: loaded.updatedAt });
+        if (upgraded) schedule(get);
       }
     } catch (e) {
       set({ error: e instanceof ApiError && e.status === 404 ? "Project not found" : String((e as Error).message), saveState: "error" });
@@ -82,7 +107,11 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   update(recipe) {
     const { doc, projectId, saveState } = get();
     if (!doc || !projectId || saveState === "deleted" || saveState === "readonly") return;
-    const next = produce(doc, recipe);
+    const next = produce(doc, (draft) => {
+      recipe(draft);
+      applySchedule(draft.artefacts as ProjectDocument["artefacts"]);
+    });
+    if (next === doc) return;
     editsSinceSave++;
     set({ doc: next, saveState: saveState === "conflict" ? "conflict" : "dirty" });
     backup(projectId, next, get().revision);

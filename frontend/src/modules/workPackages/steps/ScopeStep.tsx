@@ -1,81 +1,65 @@
-import { useDocuments } from "../../../api/queries";
-import { Badge, Button, Card, Checkbox, Field, TextArea, TextInput } from "../../../components/ui";
-import { COMBINED_SCOPE_KEY, emptyScope, sortCodes } from "../../../domain/factory";
-import { buildScope } from "../../../domain/render";
+import { useCurrentUser } from "../../../auth/useCurrentUser";
+import { Badge, Button, Card, Checkbox, TextArea } from "../../../components/ui";
+import { COMBINED_CODE, SCOPE_FIELDS, sortCodes, uid } from "../../../domain/factory";
+import { buildScope, visibleScopeItems } from "../../../domain/render";
 import type { TemplateLibrary } from "../../../domain/templates";
-import { useProjectStore } from "../../../store/projectStore";
+import type { ScopeItem } from "../../../domain/types";
+import { ItemRow } from "../../../features/deviations/ItemRow";
 import { useWorkPackage } from "../useWorkPackage";
 
-const LABELS = { objective: "Objective", coverage: "Coverage", standards: "Standards", clarifications: "Clarifications", exclusions: "Exclusions" } as const;
+const FIELD_LABEL = Object.fromEntries(SCOPE_FIELDS.map((f) => [f.field, f.label]));
 
 export function ScopeStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary }) {
   const { wp, updateWp, readOnly } = useWorkPackage(wpId);
-  const projectId = useProjectStore((s) => s.projectId) ?? "";
-  const docs = useDocuments(projectId);
+  const me = useCurrentUser();
   if (!wp) return null;
-  const combined = wp.mode === "COMBINED";
-  const noteKey = combined ? COMBINED_SCOPE_KEY : wp.templateCodes[0] ?? "";
-  const notes = wp.scope[noteKey] ?? emptyScope();
-  const templates = sortCodes(wp.templateCodes).map((c) => lib.templates.find((t) => t.code === c)!).filter(Boolean);
-  const reviewed = templates.length > 0 && templates.every((t) => wp.scope[t.code]?.reviewed);
-  const docNames = (docs.data ?? []).map((d) => d.filename);
+  const user = me.data?.name ?? "";
+  const items = visibleScopeItems(wp);
+  const pending = items.filter((s) => s.status !== "template" && (!s.reason.trim() || (s.status !== "deleted" && !s.confirmed)));
 
-  const setNotes = (fn: (n: typeof notes) => void) => updateWp((w) => {
-    w.scope[noteKey] ??= emptyScope();
-    fn(w.scope[noteKey]!);
+  const patch = (key: string) => (changes: Partial<ScopeItem>) => updateWp((w) => {
+    const s = w.scopeItems.find((x) => x.key === key);
+    if (s) Object.assign(s, changes);
+    w.scopeReviewed = false;
   });
+  const remove = (key: string) => () => updateWp((w) => { w.scopeItems = w.scopeItems.filter((x) => x.key !== key); });
+  const addExclusion = (code: string) => updateWp((w) => {
+    w.scopeItems.push({ key: `${code}-exclusion-${uid()}`, templateCode: code, field: "exclusions", templateText: "", text: "",
+      status: "added", reason: "", confirmed: false, editedBy: user, editedAt: new Date().toISOString() });
+    w.scopeReviewed = false;
+  });
+
+  const groups = wp.mode === "COMBINED"
+    ? [...sortCodes(wp.templateCodes).map((c) => ({ code: c, title: `${c} · ${lib.templates.find((t) => t.code === c)?.name}` })),
+      { code: COMBINED_CODE, title: "Standards (COMBINED – fixed text)" }]
+    : sortCodes(wp.templateCodes).map((c) => ({ code: c, title: `${c} · ${lib.templates.find((t) => t.code === c)?.name}` }));
 
   return (
     <>
-      <Card title="Template scope (verbatim)" actions={<Badge tone="grey">B8 · template text is never edited</Badge>}>
-        {templates.map((t) => (
-          <div key={t.code} className="mb">
-            {combined && <h4>{t.code} · {t.name}</h4>}
-            <div className="table-wrap">
-              <table className="data">
-                <thead><tr><th style={{ width: 150 }}>Classification</th><th>Description</th></tr></thead>
-                <tbody>
-                  {(Object.keys(LABELS) as (keyof typeof LABELS)[]).filter((k) => t.scope[k]).map((k) => (
-                    <tr key={k}><td><strong>{LABELS[k]}</strong></td>
-                      <td style={{ whiteSpace: "pre-wrap" }}>{combined && k === "standards" ? <span className="muted">Replaced by the fixed COMBINED standards text (see preview).</span> : t.scope[k]}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+      <Card title="1. Scope of Work" actions={<Badge tone="grey">Pencil = edit · Trash = delete · every change needs a reason</Badge>}>
+        <p className="muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
+          Template text is shown as-is. Any change is a deviation from the template: give the reason, tick “Done editing”, and it is
+          registered in the deviation tracker when the work package is previewed or exported.
+        </p>
+        {groups.map((g) => (
+          <div key={g.code} className="mb">
+            {groups.length > 1 && <h4>{g.title}</h4>}
+            <div className="item-list">
+              {SCOPE_FIELDS.flatMap(({ field }) => items.filter((s) => s.templateCode === g.code && s.field === field)).map((s) => (
+                <ItemRow key={s.key} item={s} user={user} readOnly={readOnly}
+                  idLabel={<strong>{FIELD_LABEL[s.field]}</strong>}
+                  view={<div style={{ whiteSpace: "pre-wrap" }}>{s.text || <span className="muted">(empty)</span>}</div>}
+                  editor={<TextArea rows={4} value={s.text} onChange={(v) => patch(s.key)({ text: v })} placeholder="Scope text" autoFocus />}
+                  changed={(i) => i.text.trim() !== i.templateText.trim()}
+                  resetFields={{ text: s.templateText }}
+                  actions={{ patch: patch(s.key), remove: remove(s.key) }} />
+              ))}
             </div>
+            {g.code !== COMBINED_CODE && !readOnly && (
+              <Button size="sm" variant="secondary" className="mt" onClick={() => addExclusion(g.code)}>+ Add exclusion</Button>
+            )}
           </div>
         ))}
-      </Card>
-
-      <Card title="Project-specific scope facts" actions={<Badge tone="grey">“For this project, …”</Badge>}>
-        <p className="muted" style={{ fontSize: "0.85rem" }}>
-          Optional. One sentence each for Objective and Coverage, only with facts from the sources. No quantities, no models, no costs (those belong in the Appendix).
-        </p>
-        <div className="grid cols-2">
-          <Field label="Objective – project fact" hint="Rendered as: “For this project, <fact(s)>.”">
-            <TextArea rows={3} value={notes.objectiveNote} disabled={readOnly} placeholder="For this project, the warehouse supports inbound, outbound and returns flows with RFID-enabled workflows."
-              onChange={(v) => setNotes((n) => { n.objectiveNote = v; })} />
-          </Field>
-          <Field label="Coverage – project fact" hint="Rendered as: “For this project, <fact(s)>.”">
-            <TextArea rows={3} value={notes.coverageNote} disabled={readOnly} onChange={(v) => setNotes((n) => { n.coverageNote = v; })} />
-          </Field>
-        </div>
-      </Card>
-
-      <Card title="Exclusions (out of scope)" actions={
-        !readOnly && <Button size="sm" variant="secondary" onClick={() => setNotes((n) => { n.exclusions.push({ item: "", source: "" }); })}>+ Add exclusion</Button>
-      }>
-        <p className="muted" style={{ fontSize: "0.85rem" }}>Template exclusions are kept verbatim. Add items a source document states as out of scope; they render as “• &lt;item&gt; (Source: &lt;document&gt;)”.</p>
-        {notes.exclusions.length === 0 && <div className="muted">No additional exclusions.</div>}
-        <datalist id="scope-docs">{docNames.map((n) => <option key={n} value={n} />)}</datalist>
-        <div className="stack">
-          {notes.exclusions.map((e, i) => (
-            <div key={i} className="row" style={{ flexWrap: "nowrap" }}>
-              <TextInput value={e.item} disabled={readOnly} placeholder="Out-of-scope item" onChange={(v) => setNotes((n) => { n.exclusions[i]!.item = v; })} />
-              <TextInput value={e.source} disabled={readOnly} placeholder="Source document" list="scope-docs" style={{ maxWidth: 280 }} onChange={(v) => setNotes((n) => { n.exclusions[i]!.source = v; })} />
-              {!readOnly && <Button variant="ghost" size="sm" onClick={() => setNotes((n) => { n.exclusions.splice(i, 1); })}>Remove</Button>}
-            </div>
-          ))}
-        </div>
       </Card>
 
       <Card title="Rendered “1. Scope of Work”">
@@ -87,9 +71,10 @@ export function ScopeStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary })
             </tbody>
           </table>
         </div>
+        {pending.length > 0 && <div className="banner warn mt">{pending.length} change(s) still need a reason or “Done editing”.</div>}
         <div className="mt">
-          <Checkbox checked={reviewed} disabled={readOnly} label="Scope of work reviewed"
-            onChange={(on) => updateWp((w) => { for (const c of w.templateCodes) { w.scope[c] ??= emptyScope(); w.scope[c]!.reviewed = on; } })} />
+          <Checkbox checked={wp.scopeReviewed} disabled={readOnly || pending.length > 0} label="Scope of work reviewed"
+            onChange={(on) => updateWp((w) => { w.scopeReviewed = on; })} />
         </div>
       </Card>
     </>

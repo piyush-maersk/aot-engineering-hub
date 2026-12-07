@@ -118,6 +118,9 @@ export function ProjectPage() {
         <NavLink to="info">Project Information</NavLink>
         {MODULES.map((m) => <NavLink key={m.key} to={m.path}>{m.label}</NavLink>)}
         <NavLink to="activity">Activity</NavLink>
+        <NavLink to="deviations">Deviations{(doc.artefacts.deviationRegister ?? []).filter((d) => d.status === "Active").length > 0 && (
+          <span className="tab-count">{doc.artefacts.deviationRegister.filter((d) => d.status === "Active").length}</span>
+        )}</NavLink>
       </nav>
       <ConflictBanner />
       <Outlet />

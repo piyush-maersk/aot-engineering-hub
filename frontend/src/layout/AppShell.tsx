@@ -13,7 +13,7 @@ export function AppShell() {
         <NavLink to="/" className="brand" style={{ textDecoration: "none" }}>
           <img src="/maersk-logo.png" alt="Maersk" />
           <span className="divider" />
-          <span>AOT Playbook Deliverables</span>
+          <span>AOT Engineering Hub</span>
         </NavLink>
         <nav>
           <NavLink to="/" end>Home</NavLink>
