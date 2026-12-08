@@ -1,16 +1,22 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePortfolioSummary, useProjects } from "../api/queries";
 import { useAuth } from "../auth/AuthProvider";
 import { canEdit, useCurrentUser } from "../auth/useCurrentUser";
-import { Badge, Button, Card, EmptyState, Loading, ProgressBar, ProgressRing, Select, fmtDateTime } from "../components/ui";
+import {
+  AnimatedNumber, FloatingChip, OrbitRing, PixelMosaic, PROJECT_STATUS_TONE, Sparkline, StatusPill, greeting, timeAgo,
+} from "../components/brand";
+import { CalendarIcon, FolderIcon, GaugeIcon, GridIcon, LayersIcon, ListIcon, PlusIcon } from "../components/icons";
+import { Button, Card, EmptyState, Loading, ProgressBar, ProgressRing, Select, fmtDateTime } from "../components/ui";
 import { fmtDate } from "../domain/render";
 import { PROJECT_STATUSES, type ProjectListItem } from "../domain/types";
 import { NewProjectModal } from "../features/dashboard/NewProjectModal";
+import { WorkPackageTracker } from "../features/dashboard/WorkPackageTracker";
 
-const STATUS_TONE: Record<string, "green" | "amber" | "grey" | "navy" | undefined> = {
-  Planning: undefined, Execution: "navy", "Go Live": "green", Hypercare: "amber", "Completed (BAU)": "green", "On Hold": "grey",
-};
+type SortKey = "updated" | "name" | "progress";
+type ViewMode = "cards" | "table";
+const VIEW_KEY = "aot.home.view";
+const DAY = 86_400_000;
 
 export function HomePage() {
   const { user } = useAuth();
@@ -20,127 +26,226 @@ export function HomePage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("All");
+  const [region, setRegion] = useState<string>("All");
+  const [sort, setSort] = useState<SortKey>("updated");
+  const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards"));
   const [creating, setCreating] = useState(false);
+
+  const list = projects.data ?? [];
+  const regions = useMemo(() => [...new Set(list.map((p) => p.region).filter(Boolean))].sort(), [list]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (projects.data ?? []).filter((p) =>
-      (status === "All" || p.status === status) &&
+    const rows = list.filter((p) =>
+      (status === "All" || p.status === status) && (region === "All" || p.region === region) &&
       (!q || [p.name, p.customerName, p.fbmId, p.location, p.region].some((v) => v?.toLowerCase().includes(q))));
-  }, [projects.data, search, status]);
+    const by: Record<SortKey, (a: ProjectListItem, b: ProjectListItem) => number> = {
+      updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+      name: (a, b) => a.name.localeCompare(b.name),
+      progress: (a, b) => (b.summary?.overall ?? 0) - (a.summary?.overall ?? 0),
+    };
+    return [...rows].sort(by[sort]);
+  }, [list, search, status, region, sort]);
+
+  const insights = useMemo(() => {
+    const now = Date.now();
+    const upcoming = list
+      .filter((p) => p.summary?.nextMilestone?.date)
+      .map((p) => ({ p, ms: p.summary.nextMilestone!, t: new Date(p.summary.nextMilestone!.date).getTime() }))
+      .filter((x) => x.t >= now - DAY)
+      .sort((a, b) => a.t - b.t);
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date();
+      d.setMonth(d.getMonth() - (5 - i), 1);
+      return `${d.getFullYear()}-${d.getMonth()}`;
+    });
+    const created = months.map((key) => list.filter((p) => {
+      const d = new Date(p.createdAt);
+      return `${d.getFullYear()}-${d.getMonth()}` === key;
+    }).length);
+    const overall = list.length ? list.reduce((a, p) => a + (p.summary?.overall ?? 0), 0) / list.length : 0;
+    return { dueSoon: upcoming.filter((x) => x.t - now <= 14 * DAY).length, next: upcoming[0], created, overall };
+  }, [list]);
 
   const firstName = (me.data?.name ?? user?.name ?? "").split(" ")[0];
   const s = summary.data;
+  const changeView = (v: ViewMode) => { setView(v); localStorage.setItem(VIEW_KEY, v); };
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <>
-      <section className="hero">
-        <div>
-          <h1>Welcome{firstName ? `, ${firstName}` : ""}</h1>
-          <p>Track AOT deliverables across your projects: Milestone Plan, Work Packages and Checklists.</p>
+      <section className="hero-band">
+        <PixelMosaic edge="top" seed={3} rows={3} cell={30} density={0.75} />
+        <div className="hero-content">
+          <div style={{ minWidth: 0 }}>
+            <div className="eyebrow">Portfolio overview · {today}</div>
+            <h1>{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
+            <p className="serif">Here’s where your deliverables stand today.</p>
+            <div className="hero-actions">
+              {canEdit(me.data) && <Button size="lg" onClick={() => setCreating(true)}><PlusIcon /> New project</Button>}
+              {insights.next && (
+                <FloatingChip tone="amber" style={{ animationDelay: "0.5s, 1s" }}>
+                  {insights.next.ms.key} due {fmtDate(insights.next.ms.date)} · {insights.next.p.name}
+                </FloatingChip>
+              )}
+              {!!s?.milestonePlan.overdue && (
+                <FloatingChip tone="red" style={{ animationDelay: "0.65s, 2s" }}>
+                  {s.milestonePlan.overdue} overdue activit{s.milestonePlan.overdue === 1 ? "y" : "ies"}
+                </FloatingChip>
+              )}
+            </div>
+          </div>
+          <div className="hero-ring-card glass">
+            <span className="eyebrow">Portfolio progress</span>
+            <OrbitRing value={insights.overall} size={132} label="overall" glassy items={[
+              { label: "Milestones", value: s ? s.milestonePlan.avgProgress : null, color: "var(--ring-end)" },
+              { label: "Work packages", value: s ? s.workPackages.avgCompleteness : null, color: "var(--ring-start)" },
+              { label: "Checklists", value: null, color: "var(--grey)" },
+            ]} />
+          </div>
         </div>
-        {canEdit(me.data) && <Button variant="on-hero" size="lg" onClick={() => setCreating(true)}>+ New project</Button>}
       </section>
 
-      <div className="grid cols-5 mb">
-        <Kpi icon="P" label="Active projects" value={s?.projects ?? "–"} />
-        <Kpi icon="MP" label="Avg. milestone plan progress" value={s ? `${Math.round(s.milestonePlan.avgProgress)}%` : "–"} />
-        <Kpi icon="WP" label={`Work packages (avg. ${s ? Math.round(s.workPackages.avgCompleteness) : 0}% complete)`} value={s?.workPackages.count ?? "–"} />
-        <Kpi icon="!" label="Overdue milestone activities" value={s?.milestonePlan.overdue ?? "–"} tone={s && s.milestonePlan.overdue > 0 ? "red" : undefined} />
-        <Kpi icon="CL" label="Checklists (coming soon)" value={s?.checklists.count ?? "–"} />
+      <div className="kpi-row stagger">
+        <KpiTile icon={<FolderIcon />} label="Active projects" value={s?.projects ?? list.length}
+          sub={`${s?.byStatus?.Execution ?? 0} in execution`} extra={<Sparkline data={insights.created} />} />
+        <KpiTile icon={<CalendarIcon />} label="Milestones due · 14 days" value={insights.dueSoon}
+          sub={s?.milestonePlan.overdue ? <><span className="dot red" /> {s.milestonePlan.overdue} overdue activities</> : <><span className="dot green" /> Nothing overdue</>} />
+        <KpiTile icon={<LayersIcon />} label="Work packages in draft" value={s?.workPackages.byStatus?.Draft ?? 0}
+          sub={`${s?.workPackages.byStatus?.["In Review"] ?? 0} in review · ${s?.workPackages.count ?? 0} total`} />
+        <KpiTile icon={<GaugeIcon />} label="Avg. information completeness" value={s?.workPackages.avgCompleteness ?? 0} suffix="%"
+          sub={<div style={{ flex: 1 }}><ProgressBar value={s?.workPackages.avgCompleteness ?? 0} size="sm" /></div>} />
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(260px, 1fr)" }}>
-        <div>
-          <div className="row between mb">
-            <h2 style={{ margin: 0 }}>Projects</h2>
-            <div className="row">
-              <input placeholder="Search name, customer, FbM ID, location…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 300 }} />
-              <Select value={status} onChange={setStatus} options={["All", ...PROJECT_STATUSES]} style={{ width: 170 }} />
+      <div className="home-layout">
+        <section>
+          <div className="section-head">
+            <h2>Projects<span className="count">{filtered.length}{filtered.length !== list.length ? ` of ${list.length}` : ""}</span></h2>
+            <div className="toolbar">
+              <input className="search" placeholder="Search name, customer, FbM ID, location…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 270 }} aria-label="Search projects" />
+              <Select value={status} onChange={setStatus} options={[{ value: "All", label: "All statuses" }, ...PROJECT_STATUSES.map((x) => ({ value: x, label: x }))]} style={{ width: 150 }} aria-label="Status" />
+              {regions.length > 0 && (
+                <Select value={region} onChange={setRegion} options={[{ value: "All", label: "All regions" }, ...regions.map((x) => ({ value: x, label: x }))]} style={{ width: 130 }} aria-label="Region" />
+              )}
+              <Select<SortKey> value={sort} onChange={setSort} aria-label="Sort" style={{ width: 160 }}
+                options={[{ value: "updated", label: "Recently updated" }, { value: "name", label: "Name A–Z" }, { value: "progress", label: "Most progress" }]} />
+              <div className="segmented pill-seg" role="radiogroup" aria-label="View">
+                <button className={view === "cards" ? "on" : ""} onClick={() => changeView("cards")} aria-pressed={view === "cards"} title="Cards"><GridIcon /></button>
+                <button className={view === "table" ? "on" : ""} onClick={() => changeView("table")} aria-pressed={view === "table"} title="Table"><ListIcon /></button>
+              </div>
             </div>
           </div>
           {projects.isLoading ? <Loading /> : projects.error ? (
             <div className="banner error">Could not load projects: {(projects.error as Error).message}</div>
           ) : filtered.length === 0 ? (
             <Card>
-              <EmptyState title={projects.data?.length ? "No projects match your filters" : "No projects yet"}
-                action={!projects.data?.length && canEdit(me.data) ? <Button onClick={() => setCreating(true)}>Create the first project</Button> : undefined}>
-                {projects.data?.length ? "Try a different search or status." : "Create a project to start building its Milestone Plan and Work Packages."}
+              <EmptyState title={list.length ? "No projects match your filters." : "No projects yet — start your first playbook."}
+                action={!list.length && canEdit(me.data) ? <Button onClick={() => setCreating(true)}><PlusIcon /> Create the first project</Button> : undefined}>
+                {list.length ? "Try a different search, status or region." : "Create a project to start building its Milestone Plan and Work Packages."}
               </EmptyState>
             </Card>
-          ) : (
-            <div className="grid auto">
-              {filtered.map((p) => <ProjectCard key={p.id} p={p} onOpen={() => navigate(`/projects/${p.id}`)} />)}
+          ) : view === "cards" ? (
+            <div className="proj-grid stagger" key={`${status}-${region}-${sort}`}>
+              {filtered.map((p, i) => <ProjectCard key={p.id} p={p} seed={i + 11} onOpen={() => navigate(`/projects/${p.id}`)} />)}
             </div>
+          ) : (
+            <ProjectTable rows={filtered} onOpen={(id) => navigate(`/projects/${id}`)} />
           )}
-        </div>
-        <div className="stack">
-          <Card title="Projects by status">
-            <StatusBars data={s?.byStatus ?? {}} order={PROJECT_STATUSES} />
+        </section>
+        <aside className="stack stagger" style={{ gap: "1rem" }}>
+          <Card title="Recently updated">
+            {list.length === 0 ? <p className="muted serif" style={{ margin: 0 }}>Activity will appear here.</p> : (
+              <div className="change-list">
+                {[...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6).map((p) => {
+                  const isNew = Math.abs(new Date(p.updatedAt).getTime() - new Date(p.createdAt).getTime()) < 60_000;
+                  return (
+                    <div key={p.id} className="change-row clickable" onClick={() => navigate(`/projects/${p.id}`)} title={fmtDateTime(p.updatedAt)}>
+                      <span className="change-tag">{p.fbmId ? `FbM ${p.fbmId}` : p.status}</span>
+                      <span className="change-text"><strong>{p.name}</strong><small>{p.updatedBy} · {timeAgo(p.updatedAt)}</small></span>
+                      <span className={`change-status ${isNew ? "info" : "green"}`}>{isNew ? "Added" : "Updated"}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </Card>
-          <Card title="Work packages by status">
-            <StatusBars data={s?.workPackages.byStatus ?? {}} order={["Draft", "In Review", "Approved", "Issued"]} />
-          </Card>
-        </div>
+          <WorkPackageTracker items={s?.workPackages.items ?? []} projects={list} />
+        </aside>
       </div>
       {creating && <NewProjectModal onClose={() => setCreating(false)} onCreated={(id) => navigate(`/projects/${id}`)} />}
     </>
   );
 }
 
-function Kpi({ icon, label, value, tone }: { icon: string; label: string; value: number | string; tone?: "red" }) {
+function KpiTile({ icon, label, value, suffix, sub, extra }: { icon: ReactNode; label: string; value: number; suffix?: string; sub?: ReactNode; extra?: ReactNode }) {
   return (
-    <Card className="flat">
-      <div className="row" style={{ alignItems: "flex-start", gap: "0.8rem" }}>
-        <div className="kpi"><span className="icon">{icon}</span></div>
-        <div className="kpi">
-          <span className="value" style={tone === "red" ? { color: "var(--red)" } : undefined}>{value}</span>
-          <span className="label">{label}</span>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function StatusBars({ data, order }: { data: Record<string, number>; order: readonly string[] }) {
-  const max = Math.max(1, ...Object.values(data));
-  return (
-    <div className="bar-chart">
-      {order.map((k) => (
-        <div className="bar-row" key={k}>
-          <span>{k}</span>
-          <div className="progress"><span style={{ width: `${((data[k] ?? 0) / max) * 100}%` }} /></div>
-          <strong style={{ textAlign: "right" }}>{data[k] ?? 0}</strong>
-        </div>
-      ))}
+    <div className="kpi-tile">
+      <div className="kpi-head"><span>{label}</span><span className="kpi-icon">{icon}</span></div>
+      <div className="kpi-value"><AnimatedNumber value={value} suffix={suffix} /></div>
+      <div className="kpi-sub">{sub}</div>
+      {extra}
     </div>
   );
 }
 
-function ProjectCard({ p, onOpen }: { p: ProjectListItem; onOpen: () => void }) {
+function ProjectCard({ p, seed, onOpen }: { p: ProjectListItem; seed: number; onOpen: () => void }) {
   const s = p.summary;
+  const pct = (v?: number) => `${Math.round(v ?? 0)}%`;
   return (
-    <Card onClick={onOpen}>
-      <div className="row between" style={{ alignItems: "flex-start" }}>
-        <div style={{ minWidth: 0 }}>
-          <h3 style={{ marginBottom: 2 }}>{p.name}</h3>
-          <div className="muted" style={{ fontSize: "0.85rem" }}>
-            {[p.customerName, p.fbmId && `FbM ${p.fbmId}`, p.location, p.region].filter(Boolean).join(" · ") || "Project details not filled yet"}
-          </div>
-          <div className="row" style={{ marginTop: 6 }}>
-            <Badge tone={STATUS_TONE[p.status]}>{p.status}</Badge>
-            {s?.nextMilestone && <Badge tone="grey">Next: {s.nextMilestone.key} · {fmtDate(s.nextMilestone.date)}</Badge>}
-            {s?.milestonePlan.overdue > 0 && <Badge tone="red">{s.milestonePlan.overdue} overdue</Badge>}
+    <article className="proj-card" role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} aria-label={`Open ${p.name}`}>
+      <div className="proj-top">
+        <div className="row between">
+          <span className="eyebrow">{p.fbmId ? `FbM ID ${p.fbmId}` : "FbM ID —"}</span>
+          <StatusPill tone={PROJECT_STATUS_TONE[p.status]}>{p.status}</StatusPill>
+        </div>
+        <h3>{p.name}</h3>
+        <div className="proj-meta">{[p.customerName, p.location, p.region].filter(Boolean).join(" · ") || "Project details not filled yet"}</div>
+      </div>
+      <div className="proj-bottom">
+        <PixelMosaic edge="top" seed={seed} rows={2} cell={14} cols={40} density={0.7} />
+        <div className="proj-stats">
+          <ProgressRing value={s?.overall ?? 0} size={68} label="overall" />
+          <div className="mini-metrics">
+            <div className="mini-metric"><span>MP</span><b>{pct(s?.milestonePlan.progress)}</b></div>
+            <div className="mini-metric"><span>WP</span><b>{s?.workPackages.count ? pct(s.workPackages.progress) : "—"}</b></div>
+            <div className="mini-metric"><span>CL</span><b>—</b></div>
           </div>
         </div>
-        <ProgressRing value={s?.overall ?? 0} size={62} label="overall" />
+        <div className="proj-foot">
+          <span className="row" style={{ gap: "0.35rem" }}>
+            {s?.nextMilestone ? <StatusPill tone="amber">{s.nextMilestone.key} · {fmtDate(s.nextMilestone.date)}</StatusPill> : <span>No upcoming milestone</span>}
+            {s?.milestonePlan.overdue > 0 && <StatusPill tone="red">{s.milestonePlan.overdue} overdue</StatusPill>}
+          </span>
+          <span title={fmtDateTime(p.updatedAt)}>Upd. {timeAgo(p.updatedAt)} · {p.updatedBy.split(" ")[0]}</span>
+        </div>
       </div>
-      <div className="stack" style={{ marginTop: "0.9rem", gap: "0.55rem" }}>
-        <ProgressBar value={s?.milestonePlan.progress ?? 0} label={`Milestone plan · ${s?.milestonePlan.done ?? 0}/${s?.milestonePlan.tasks ?? 0} activities`} />
-        <ProgressBar value={s?.workPackages.progress ?? 0} label={`Work packages · ${s?.workPackages.count ?? 0} created`} />
-        <ProgressBar value={s?.checklists.progress ?? 0} label="Checklists · not defined yet" />
-      </div>
-      <div className="muted" style={{ fontSize: "0.75rem", marginTop: "0.7rem" }}>Updated {fmtDateTime(p.updatedAt)} by {p.updatedBy}</div>
-    </Card>
+    </article>
+  );
+}
+
+function ProjectTable({ rows, onOpen }: { rows: ProjectListItem[]; onOpen: (id: string) => void }) {
+  return (
+    <div className="table-wrap" style={{ animation: "fadeUp .4s var(--ease) backwards" }}>
+      <table className="data">
+        <thead>
+          <tr><th>Project</th><th>Customer</th><th>FbM ID</th><th>Location</th><th>Region</th><th>Status</th><th style={{ minWidth: 140 }}>Overall</th><th>Next milestone</th><th>Updated</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.id} className="clickable" onClick={() => onOpen(p.id)}>
+              <td><strong style={{ color: "var(--navy-900)" }}>{p.name}</strong></td>
+              <td>{p.customerName || "—"}</td>
+              <td>{p.fbmId || "—"}</td>
+              <td>{p.location || "—"}</td>
+              <td>{p.region || "—"}</td>
+              <td><StatusPill tone={PROJECT_STATUS_TONE[p.status]}>{p.status}</StatusPill></td>
+              <td><div className="row" style={{ flexWrap: "nowrap" }}><div style={{ flex: 1 }}><ProgressBar value={p.summary?.overall ?? 0} size="sm" /></div><strong style={{ fontSize: "0.8rem" }}>{Math.round(p.summary?.overall ?? 0)}%</strong></div></td>
+              <td>{p.summary?.nextMilestone ? `${p.summary.nextMilestone.key} · ${fmtDate(p.summary.nextMilestone.date)}` : "—"}</td>
+              <td title={fmtDateTime(p.updatedAt)}>{timeAgo(p.updatedAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

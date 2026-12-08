@@ -1,18 +1,20 @@
-# AOT Engineering Hub
+# AOT Playbook Deliverables
 
 Internal web app to prepare and track the AOT deliverables of every project: **Milestone Plan**, **Work Packages**
 and **Checklists** (reserved). Built on the architecture in [`../BLUEPRINT.md`](../BLUEPRINT.md): one JSON project
 document with optimistic concurrency, snapshot versioning, soft delete, presence, audit log and reporting projections.
 
 - Sign-in with Microsoft Entra ID (MSAL), with a dev sign-in mode for local work
-- Home page: portfolio dashboard + project list with progress per deliverable
+- Home page: portfolio dashboard + project list with progress per deliverable, and a work package tracker
+  (projects with work packages, count per project, work packages by title)
 - Project workspace: Project Information (shared Page 1 data + source documents with an in-app viewer), Milestone Plan,
   Work Packages, Checklists, Activity, Deviations
 - Milestone Plan: the optimized 29-activity AOT plan; due dates prefilled from the project timelines (lockable per row),
   status per activity, table and weekly Gantt views
 - Work Package editor aligned with the templates and master prompt (see [docs/TEMPLATE_ALIGNMENT.md](docs/TEMPLATE_ALIGNMENT.md));
-  scope, requirements and deliverables are edited with pencil / trash, every change needs a reason and is recorded in
-  the deviation tracker on preview or export; appendix sections can be deleted (re-lettered) and restored
+  scope, requirements and deliverables are edited with pencil / trash, every change needs a reason; changes autosave and are
+  recorded in the deviation tracker as soon as focus leaves the row (one "Done" checkbox per section at the end of the page);
+  appendix sections can be deleted (re-lettered) and restored
 - Export of work packages, the milestone plan and the deviation tracker to **Word, PDF or Excel**
 - Upload BRD / Estimation / BOM / Concept / Layout files: fields and hardware rows are extracted as suggestions (no AI, never costs)
 

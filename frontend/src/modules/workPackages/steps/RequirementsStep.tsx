@@ -3,7 +3,7 @@ import { useCurrentUser } from "../../../auth/useCurrentUser";
 import { Badge, Button, Card, Checkbox, TextArea } from "../../../components/ui";
 import { toCanonicalLetters, toDisplayLetters } from "../../../domain/appendix";
 import { sortCodes, uid } from "../../../domain/factory";
-import { buildRequirements, finalRequirementIds, orderedRequirements } from "../../../domain/render";
+import { buildRequirements, finalizeEdits, finalRequirementIds, orderedRequirements } from "../../../domain/render";
 import type { TemplateLibrary } from "../../../domain/templates";
 import type { Requirement } from "../../../domain/types";
 import { ItemRow } from "../../../features/deviations/ItemRow";
@@ -18,7 +18,7 @@ export function RequirementsStep({ wpId, lib }: { wpId: string; lib: TemplateLib
   const ids = finalRequirementIds(wp, lib);
   const counts = { edited: 0, deleted: 0, added: 0 } as Record<string, number>;
   wp.requirements.forEach((r) => { if (r.status !== "template") counts[r.status]++; });
-  const pending = wp.requirements.filter((r) => r.status !== "template" && (!r.reason.trim() || (r.status !== "deleted" && !r.confirmed)));
+  const pending = wp.requirements.filter((r) => r.status !== "template" && !r.reason.trim());
 
   const patch = (key: string) => (changes: Partial<Requirement>) => updateWp((w) => {
     const r = w.requirements.find((x) => x.key === key);
@@ -45,7 +45,7 @@ export function RequirementsStep({ wpId, lib }: { wpId: string; lib: TemplateLib
       }>
         <p className="muted" style={{ fontSize: "0.85rem", margin: 0 }}>
           Use the pencil to edit a requirement and the trash icon to delete it. Every change needs a reason and is tracked as a deviation
-          from the template. Final IDs are renumbered automatically; appendix letters follow the appendix (re-lettered after deletions).
+          from the template – saved automatically when you leave the field. Final IDs are renumbered automatically; appendix letters follow the appendix (re-lettered after deletions).
         </p>
       </Card>
 
@@ -91,9 +91,14 @@ export function RequirementsStep({ wpId, lib }: { wpId: string; lib: TemplateLib
             </table>
           </div>
         ))}
-        {pending.length > 0 && <div className="banner warn mb">{pending.length} change(s) still need a reason or “Done editing”.</div>}
-        <Checkbox checked={wp.requirementsReviewed} disabled={readOnly || pending.length > 0} label="All functional and technical requirements reviewed"
-          onChange={(on) => updateWp((w) => { w.requirementsReviewed = on; })} />
+        {pending.length > 0 && <div className="banner warn mb">{pending.length} change(s) still need a reason before this section can be marked as done.</div>}
+        <div className="done-bar">
+          <Checkbox checked={wp.requirementsReviewed} disabled={readOnly || pending.length > 0} label="Done – all functional and technical requirements reviewed"
+            onChange={(on) => updateWp((w) => {
+              if (on) finalizeEdits(w.requirements, (i) => i.text.trim() !== i.templateText.trim(), (i) => ({ text: i.templateText }));
+              w.requirementsReviewed = on;
+            })} />
+        </div>
       </Card>
     </>
   );

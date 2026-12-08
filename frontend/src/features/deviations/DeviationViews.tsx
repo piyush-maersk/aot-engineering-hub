@@ -21,7 +21,7 @@ function TextDiff({ before, after }: { before: string; after: string }) {
 
 export function DeviationTable({ entries, showWp }: { entries: DeviationEntry[]; showWp?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!entries.length) return <EmptyState title="No registered deviations">Deviations are registered when a work package is previewed or exported.</EmptyState>;
+  if (!entries.length) return <EmptyState title="No registered deviations">Template changes appear here as soon as they are saved with a reason.</EmptyState>;
   return (
     <div className="table-wrap">
       <table className="data">
@@ -62,7 +62,7 @@ function PendingList({ live, registered }: { live: LiveDeviation[]; registered: 
       {pending.map((d) => (
         <li key={d.key}>
           <Badge tone={TONE[d.changeType]}>{d.changeType}</Badge> {d.section} · {d.itemRef}{" "}
-          {d.missingReason ? <span style={{ color: "var(--red)" }}>– reason missing</span> : d.unconfirmed ? <span style={{ color: "#8a5d00" }}>– not confirmed as done</span> : <span className="muted">– registered on next preview/export</span>}
+          {d.missingReason ? <span style={{ color: "var(--red)" }}>– reason missing</span> : d.unconfirmed ? <span style={{ color: "#8a5d00" }}>– being edited (saved when you leave the row)</span> : <span className="muted">– saving…</span>}
         </li>
       ))}
     </ul>
@@ -79,7 +79,7 @@ export function WorkPackageDeviations({ wpId }: { wpId: string }) {
   const entries = doc.artefacts.deviationRegister.filter((e) => e.wpId === wpId);
   return (
     <>
-      <Card title="Flagged changes (not yet registered)">
+      <Card title="Open changes (not yet in the tracker)">
         <PendingList live={liveDeviations(wp, lib.data)} registered={entries} />
       </Card>
       <Card title={`Deviation tracker – ${wpId}`} actions={<Badge>{entries.filter((e) => e.status === "Active").length} active</Badge>}>
@@ -109,7 +109,7 @@ export function DeviationsView() {
     }>
       <p className="muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
         Every change to the template text of a work package (Scope of Work, Functional and Technical Requirements, Deliverables) with its reason.
-        Changes are flagged in the editor and registered here when the work package is previewed or exported.
+        Changes are registered automatically as soon as they are saved with a reason.
       </p>
       <div className="row mb">
         <Select value={wpFilter} onChange={setWpFilter} options={[{ value: "All", label: "All work packages" }, ...doc.artefacts.workPackages.map((w) => ({ value: w.id, label: w.id }))]} style={{ width: 190 }} />

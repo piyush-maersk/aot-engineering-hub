@@ -5,7 +5,7 @@ import { remapAppendixRefs, toCanonicalLetters, toDisplayLetters } from "./appen
 import { newWorkPackage } from "./factory";
 import { applySchedule } from "./milestones";
 import {
-  buildAppendix, buildRequirements, buildScope, fileName, liveDeviations, registerDeviations, TO_BE_PROVIDED,
+  buildAppendix, buildRequirements, buildScope, fileName, finalizeWorkPackageEdits, liveDeviations, registerDeviations, syncDeviationRegister, TO_BE_PROVIDED,
 } from "./render";
 import type { TemplateLibrary } from "./templates";
 import type { Artefacts, DeviationEntry, MilestoneActivity, Overview, ProjectDetails } from "./types";
@@ -75,6 +75,30 @@ describe("deviation tracking", () => {
     Object.assign(fr1, { status: "template", text: fr1.templateText, reason: "" });
     registerDeviations(register, "WP-01", liveDeviations(wp, lib), "Export (Word)", "Dev");
     expect(register[0]!.status).toBe("Reverted");
+  });
+
+  it("keeps the register in step while editing and registers committed reasons automatically", () => {
+    const wp = newWorkPackage(lib, { id: "WP-01", mode: "SEPARATE", codes: ["T1"] });
+    const artefacts = { workPackages: [wp], deviationRegister: [] as DeviationEntry[] };
+    const fr1 = wp.requirements[0]!;
+    Object.assign(fr1, { status: "edited", text: `${fr1.text} More.`, reason: "Customer request", confirmed: false, editedBy: "Ana" });
+    expect(syncDeviationRegister(artefacts, lib)).toBe(0);                     // still being edited
+    fr1.confirmed = true;                                                       // focus left the row
+    expect(syncDeviationRegister(artefacts, lib)).toBe(1);
+    expect(artefacts.deviationRegister[0]).toMatchObject({ reason: "Customer request", registeredBy: "Ana", registeredVia: "Auto-save", status: "Active" });
+    fr1.confirmed = false;                                                      // re-opened with the pencil
+    expect(syncDeviationRegister(artefacts, lib)).toBe(0);
+    expect(artefacts.deviationRegister[0]!.status).toBe("Active");
+  });
+
+  it("never discards a typed reason when an edit leaves the text unchanged", () => {
+    const wp = newWorkPackage(lib, { id: "WP-01", mode: "SEPARATE", codes: ["T1"] });
+    const [withReason, untouched] = wp.scopeItems;
+    Object.assign(withReason!, { status: "edited", reason: "Clarified with customer", confirmed: false });
+    Object.assign(untouched!, { status: "edited", reason: "", confirmed: false });
+    finalizeWorkPackageEdits(wp);
+    expect(withReason).toMatchObject({ status: "edited", reason: "Clarified with customer", confirmed: true });
+    expect(untouched).toMatchObject({ status: "template", confirmed: false });
   });
 });
 

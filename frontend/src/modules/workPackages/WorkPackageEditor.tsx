@@ -49,7 +49,7 @@ export function WorkPackageEditor() {
   const current = STEPS[idx]!;
   const base = `/projects/${projectId}/work-packages/${wpId}`;
   const deviations = liveDeviations(wp, lib.data);
-  const needsReason = deviations.filter((d) => d.missingReason || d.unconfirmed).length;
+  const needsReason = deviations.filter((d) => d.missingReason).length;
 
   return (
     <div className="editor">

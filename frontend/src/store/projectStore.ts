@@ -5,11 +5,13 @@ import { create } from "zustand";
 import { api, ApiError } from "../api/client";
 import { migrateWorkPackage } from "../domain/factory";
 import { applySchedule } from "../domain/milestones";
+import { syncDeviationRegister } from "../domain/render";
 import type { TemplateLibrary } from "../domain/templates";
 import type { LoadedProject, ProjectDocument, WorkPackage } from "../domain/types";
 
+let library: TemplateLibrary | null = null;
 let libraryPromise: Promise<TemplateLibrary> | null = null;
-const libraryOnce = () => (libraryPromise ??= api<TemplateLibrary>("/templates/work-packages").catch((e) => {
+const libraryOnce = () => (libraryPromise ??= api<TemplateLibrary>("/templates/work-packages").then((lib) => (library = lib)).catch((e) => {
   libraryPromise = null;
   throw e;
 }));
@@ -23,6 +25,13 @@ function normalize(doc: ProjectDocument, lib: TemplateLibrary): ProjectDocument 
       if ((wp as WorkPackage).schemaVersion !== 2) a.workPackages[i] = migrateWorkPackage(wp as WorkPackage, lib);
     });
     applySchedule(a);
+    // Deletions made before changes were committed on leaving the row: a reason was all they needed.
+    for (const wp of a.workPackages) {
+      for (const item of [...(wp.scopeItems ?? []), ...(wp.requirements ?? []), ...(wp.deliverables ?? [])]) {
+        if (item.status === "deleted" && item.reason?.trim() && !item.confirmed) item.confirmed = true;
+      }
+    }
+    syncDeviationRegister(a, lib);
   });
 }
 
@@ -110,6 +119,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     const next = produce(doc, (draft) => {
       recipe(draft);
       applySchedule(draft.artefacts as ProjectDocument["artefacts"]);
+      // Every committed change (with its reason) lands in the deviation tracker immediately, not only on preview/export.
+      if (library) syncDeviationRegister(draft.artefacts as ProjectDocument["artefacts"], library);
     });
     if (next === doc) return;
     editsSinceSave++;

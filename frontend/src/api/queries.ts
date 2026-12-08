@@ -8,10 +8,21 @@ export const useTemplateLibrary = () =>
 
 export const useProjects = () => useQuery({ queryKey: ["projects"], queryFn: () => api<ProjectListItem[]>("/projects") });
 
+export interface PortfolioWorkPackage {
+  projectId: string;
+  projectName: string;
+  id: string;
+  title: string;
+  mode: string;
+  templateCodes: string[];
+  status: string;
+  completeness: number;
+}
+
 export interface PortfolioSummary {
   projects: number;
   byStatus: Record<string, number>;
-  workPackages: { count: number; avgCompleteness: number; byStatus: Record<string, number> };
+  workPackages: { count: number; avgCompleteness: number; byStatus: Record<string, number>; items?: PortfolioWorkPackage[] };
   milestonePlan: { avgProgress: number; overdue: number };
   checklists: { count: number };
 }

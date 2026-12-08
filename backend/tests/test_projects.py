@@ -64,6 +64,19 @@ def test_versions_merge_for_same_user_and_split_for_others(client, project):
     assert revisions == [rev, rev - 1]
 
 
+def test_summary_report_lists_work_packages_per_project(client, project):
+    project["artefacts"]["workPackages"] = [
+        {"id": "WP-01", "mode": "SEPARATE", "templateCodes": ["T2"]},
+        {"id": "WP-02", "mode": "COMBINED", "templateCodes": ["T1", "T3"], "combinedTitle": "IT-OT Automation"},
+    ]
+    assert _save(client, project, project["revision"]).status_code == 200
+    items = [w for w in client.get("/reports/summary").json()["workPackages"]["items"]
+             if w["projectId"] == project["project"]["id"]]
+    assert [(w["id"], w["projectName"], w["templateCodes"]) for w in items] == [
+        ("WP-01", project["project"]["name"], ["T2"]), ("WP-02", project["project"]["name"], ["T1", "T3"])]
+    assert "MDF" in items[0]["title"] and items[1]["title"] == "IT-OT Automation"
+
+
 def test_work_package_fields_are_validated(client, project):
     project["artefacts"]["workPackages"] = [{
         "id": "WP-01", "templateCodes": ["T1"],

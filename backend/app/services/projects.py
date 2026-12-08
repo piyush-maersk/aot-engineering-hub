@@ -360,6 +360,10 @@ async def summary_report() -> dict:
         wp_status = (await conn.execute(select(work_packages.c.status, func.count()).join(
             projects, projects.c.id == work_packages.c.project_id).where(
             projects.c.deleted_at.is_(None)).group_by(work_packages.c.status))).all()
+        wp_items = (await conn.execute(select(
+            work_packages, projects.c.name.label("project_name")).join(
+            projects, projects.c.id == work_packages.c.project_id).where(
+            projects.c.deleted_at.is_(None)).order_by(projects.c.name, work_packages.c.id))).all()
     summaries = [r.summary or {} for r in rows]
 
     def avg(values):
@@ -372,7 +376,11 @@ async def summary_report() -> dict:
         "workPackages": {"count": sum(s.get("workPackages", {}).get("count", 0) for s in summaries),
                          "avgCompleteness": avg(s["workPackages"]["progress"] for s in summaries
                                                 if s.get("workPackages", {}).get("count")),
-                         "byStatus": {st: n for st, n in wp_status}},
+                         "byStatus": {st: n for st, n in wp_status},
+                         "items": [{"projectId": w.project_id, "projectName": w.project_name, "id": w.id,
+                                    "title": w.title or "", "mode": w.mode,
+                                    "templateCodes": [c for c in (w.template_codes or "").split(",") if c],
+                                    "status": w.status, "completeness": w.completeness or 0} for w in wp_items]},
         "milestonePlan": {"avgProgress": avg(s.get("milestonePlan", {}).get("progress", 0) for s in summaries),
                           "overdue": sum(s.get("milestonePlan", {}).get("overdue", 0) for s in summaries)},
         "checklists": {"count": sum(s.get("checklists", {}).get("count", 0) for s in summaries)},

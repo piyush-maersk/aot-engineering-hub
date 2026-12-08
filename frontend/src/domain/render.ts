@@ -198,8 +198,28 @@ function deviationOf(i: EditableItem, section: string, itemRef: string, template
   return {
     key: i.key, section, itemRef, changeType: CHANGE[i.status]!, templateText, newText: i.status === "deleted" ? "" : newText,
     reason: i.reason.trim(), changedBy: i.editedBy, changedAt: i.editedAt,
-    missingReason: !i.reason.trim(), unconfirmed: i.status !== "deleted" && !i.confirmed,
+    missingReason: !i.reason.trim(), unconfirmed: !i.confirmed,
   };
+}
+
+/**
+ * Commit open edits of a list (immer draft): rows with a reason are confirmed (a typed reason is never discarded);
+ * untouched edits (text back to the template, no reason) are reverted. Used by the "Done" checkbox and before export.
+ */
+export function finalizeEdits<T extends EditableItem>(items: T[], changed: (i: T) => boolean, reset: (i: T) => Partial<T>) {
+  for (const i of items) {
+    if (i.status === "template" || i.confirmed) continue;
+    if (i.reason.trim()) i.confirmed = true;
+    else if (i.status === "edited" && !changed(i)) Object.assign(i, reset(i), { status: "template", reason: "", confirmed: false });
+  }
+}
+
+const textChanged = (i: { text: string; templateText: string }) => i.text.trim() !== i.templateText.trim();
+
+export function finalizeWorkPackageEdits(wp: WorkPackage) {
+  finalizeEdits(wp.scopeItems, textChanged, (i) => ({ text: i.templateText }));
+  finalizeEdits(wp.requirements, textChanged, (i) => ({ text: i.templateText }));
+  finalizeEdits(wp.deliverables, deliverableChanged, (i) => ({ text: i.templateText, phase: i.templatePhase, deadlineOverride: "" }));
 }
 
 export function liveDeviations(wp: WorkPackage, lib: TemplateLibrary): LiveDeviation[] {
@@ -225,16 +245,16 @@ export function liveDeviations(wp: WorkPackage, lib: TemplateLibrary): LiveDevia
 }
 
 /**
- * Upsert the work package's live deviations into the project register (immer draft). Deviations without a
- * reason are not registered. Registered deviations that no longer exist are marked "Reverted".
- * Returns the number of register changes.
+ * Upsert the work package's live deviations into the project register (immer draft). Only committed deviations
+ * with a reason are registered; rows still being edited keep their existing entry. Registered deviations that no
+ * longer exist are marked "Reverted". Returns the number of register changes.
  */
 export function registerDeviations(
   register: DeviationEntry[], wpId: string, live: LiveDeviation[], via: string, user: string, now = new Date().toISOString(),
 ): number {
   let changes = 0;
   const liveKeys = new Set<string>();
-  for (const d of live.filter((x) => !x.missingReason)) {
+  for (const d of live.filter((x) => !x.missingReason && !x.unconfirmed)) {
     const key = `${wpId}:${d.key}`;
     liveKeys.add(key);
     const existing = register.find((e) => e.key === key);
@@ -246,22 +266,29 @@ export function registerDeviations(
       const same = existing.status === "Active" && (Object.keys(fields) as (keyof typeof fields)[])
         .every((k) => k === "changedAt" || existing[k] === fields[k]);
       if (same) continue;
-      Object.assign(existing, fields, { status: "Active", registeredAt: now, registeredBy: user, registeredVia: via });
+      Object.assign(existing, fields, { status: "Active", registeredAt: now, registeredBy: user || d.changedBy, registeredVia: via });
     } else {
       const n = register.reduce((m, e) => Math.max(m, Number(e.id.replace("DEV-", "")) || 0), 0) + 1;
       register.push({ id: `DEV-${String(n).padStart(3, "0")}`, key, wpId, ...fields, status: "Active",
-        registeredAt: now, registeredBy: user, registeredVia: via });
+        registeredAt: now, registeredBy: user || d.changedBy, registeredVia: via });
     }
     changes++;
   }
-  const pending = new Set(live.filter((x) => x.missingReason).map((x) => `${wpId}:${x.key}`));
+  const pending = new Set(live.filter((x) => x.missingReason || x.unconfirmed).map((x) => `${wpId}:${x.key}`));
   for (const e of register) {
     if (e.wpId === wpId && e.status === "Active" && !liveKeys.has(e.key) && !pending.has(e.key)) {
-      Object.assign(e, { status: "Reverted", registeredAt: now, registeredBy: user, registeredVia: via });
+      Object.assign(e, { status: "Reverted", registeredAt: now, registeredBy: user || e.changedBy, registeredVia: via });
       changes++;
     }
   }
   return changes;
+}
+
+/** Keep the deviation tracker in step with every work package (called on each edit and on load). */
+export function syncDeviationRegister(artefacts: { workPackages: WorkPackage[]; deviationRegister: DeviationEntry[] }, lib: TemplateLibrary): number {
+  artefacts.deviationRegister ??= [];
+  return artefacts.workPackages.reduce((n, wp) =>
+    n + registerDeviations(artefacts.deviationRegister, wp.id, liveDeviations(wp, lib), "Auto-save", ""), 0);
 }
 
 // ---------------------------------------------------------------------------------- Gaps & issues
@@ -287,7 +314,6 @@ export function exportIssues(wp: WorkPackage, lib: TemplateLibrary): Placeholder
   const out: PlaceholderItem[] = [];
   for (const d of liveDeviations(wp, lib)) {
     if (d.missingReason) out.push({ section: d.section, item: d.itemRef, value: "Reason for the change is missing", severity: "blocking" });
-    else if (d.unconfirmed) out.push({ section: d.section, item: d.itemRef, value: "Edit not confirmed as done", severity: "blocking" });
   }
   const ids = finalRequirementIds(wp, lib);
   for (const r of wp.requirements.filter((x) => x.status !== "deleted")) {

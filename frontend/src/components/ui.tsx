@@ -1,4 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "on-hero";
 
@@ -7,9 +7,9 @@ export function Button({ variant = "primary", size, className = "", ...rest }: B
   return <button type="button" className={`btn ${v} ${size ?? ""} ${className}`.trim()} {...rest} />;
 }
 
-export function Card({ children, className = "", onClick, title, actions }: { children?: ReactNode; className?: string; onClick?: () => void; title?: ReactNode; actions?: ReactNode }) {
+export function Card({ children, className = "", onClick, title, actions, style }: { children?: ReactNode; className?: string; onClick?: () => void; title?: ReactNode; actions?: ReactNode; style?: CSSProperties }) {
   return (
-    <div className={`card ${onClick ? "clickable" : ""} ${className}`} onClick={onClick}>
+    <div className={`card ${onClick ? "clickable" : ""} ${className}`} onClick={onClick} style={style}>
       {(title || actions) && (
         <div className="card-header">
           {typeof title === "string" ? <h3>{title}</h3> : title}
@@ -42,22 +42,62 @@ export function ProgressBar({ value, label, size }: { value: number; label?: Rea
   );
 }
 
-export function ProgressRing({ value, size = 64, stroke = 7, label }: { value: number; size?: number; stroke?: number; label?: string }) {
-  const r = (size - stroke) / 2;
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Animates from the previously shown value to `target` (ease-out cubic). */
+export function useCountUp(target: number, duration = 900) {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
+  const current = useRef(value);
+  useEffect(() => {
+    if (prefersReducedMotion() || !Number.isFinite(target)) {
+      current.current = target;
+      setValue(target);
+      return;
+    }
+    const start = current.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      current.current = start + (target - start) * (1 - Math.pow(1 - p, 3));
+      setValue(current.current);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return value;
+}
+
+/** Thick gradient donut (blueprint 2.5 #3) that draws in from 0 and counts up its centre value. */
+export function ProgressRing({ value, size = 64, stroke, label }: { value: number; size?: number; stroke?: number; label?: string }) {
+  const sw = stroke ?? Math.max(6, Math.round(size * 0.1));
+  const r = (size - sw) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value || 0));
+  const shown = useCountUp(v, 1100);
+  const gid = `ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const showLabel = !!label && size >= 60;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(v)}%`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--blue-100)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--blue)" strokeWidth={stroke} strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text x="50%" y={label ? "46%" : "50%"} dominantBaseline="middle" textAnchor="middle" fontWeight={700} fontSize={size / 4.4} fill="var(--navy)">
-        {Math.round(v)}%
-      </text>
-      {label && (
-        <text x="50%" y="68%" dominantBaseline="middle" textAnchor="middle" fontSize={size / 8} fill="var(--muted)">{label}</text>
-      )}
-    </svg>
+    <div className="ring" style={{ width: size, height: size }} role="img" aria-label={`${Math.round(v)}%${label ? ` ${label}` : ""}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--ring-start)" />
+            <stop offset="100%" stopColor="var(--ring-end)" />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--blue-100)" strokeWidth={sw} />
+        <circle className="ring-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${gid})`} strokeWidth={sw} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - shown / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: "none", filter: size >= 90 ? "drop-shadow(0 3px 6px rgba(31,143,184,.25))" : undefined }} />
+      </svg>
+      <div className="ring-center">
+        <span className="ring-value" style={{ fontSize: size / (showLabel ? 4.2 : 3.8) }}>{Math.round(shown)}<small>%</small></span>
+        {showLabel && <span className="ring-label" style={{ fontSize: Math.max(10, size / 9) }}>{label}</span>}
+      </div>
+    </div>
   );
 }
 

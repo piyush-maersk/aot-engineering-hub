@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useCurrentUser } from "../../../auth/useCurrentUser";
 import { Badge, Card, Checkbox, Field, TextArea, TextInput } from "../../../components/ui";
-import { deliverableChanged, deliverableItems, fmtDate } from "../../../domain/render";
+import { deliverableChanged, deliverableItems, finalizeEdits, fmtDate } from "../../../domain/render";
 import type { DeliverableRow } from "../../../domain/types";
 import { ItemRow } from "../../../features/deviations/ItemRow";
 import { useWorkPackage } from "../useWorkPackage";
@@ -14,7 +14,7 @@ export function DeliverablesStep({ wpId }: { wpId: string }) {
   if (!wp || !doc) return null;
   const user = me.data?.name ?? "";
   const em = doc.artefacts.overview.engineeringMilestones;
-  const pending = wp.deliverables.filter((d) => d.status !== "template" && (!d.reason.trim() || (d.status !== "deleted" && !d.confirmed)));
+  const pending = wp.deliverables.filter((d) => d.status !== "template" && !d.reason.trim());
 
   const patch = (key: string) => (changes: Partial<DeliverableRow>) => updateWp((w) => {
     const d = w.deliverables.find((x) => x.key === key);
@@ -57,10 +57,13 @@ export function DeliverablesStep({ wpId }: { wpId: string }) {
           );
         })}
       </div>
-      {pending.length > 0 && <div className="banner warn mt">{pending.length} change(s) still need a reason or “Done editing”.</div>}
-      <div className="mt">
-        <Checkbox checked={wp.deliverablesReviewed} disabled={readOnly || pending.length > 0} label="Deliverables reviewed"
-          onChange={(on) => updateWp((w) => { w.deliverablesReviewed = on; })} />
+      {pending.length > 0 && <div className="banner warn mt">{pending.length} change(s) still need a reason before this section can be marked as done.</div>}
+      <div className="mt done-bar">
+        <Checkbox checked={wp.deliverablesReviewed} disabled={readOnly || pending.length > 0} label="Done – deliverables reviewed"
+          onChange={(on) => updateWp((w) => {
+            if (on) finalizeEdits(w.deliverables, (i) => deliverableChanged(i), (i) => ({ text: i.templateText, phase: i.templatePhase, deadlineOverride: "" }));
+            w.deliverablesReviewed = on;
+          })} />
       </div>
     </Card>
   );

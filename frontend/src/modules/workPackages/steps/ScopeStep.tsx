@@ -1,7 +1,7 @@
 import { useCurrentUser } from "../../../auth/useCurrentUser";
 import { Badge, Button, Card, Checkbox, TextArea } from "../../../components/ui";
 import { COMBINED_CODE, SCOPE_FIELDS, sortCodes, uid } from "../../../domain/factory";
-import { buildScope, visibleScopeItems } from "../../../domain/render";
+import { buildScope, finalizeEdits, visibleScopeItems } from "../../../domain/render";
 import type { TemplateLibrary } from "../../../domain/templates";
 import type { ScopeItem } from "../../../domain/types";
 import { ItemRow } from "../../../features/deviations/ItemRow";
@@ -15,7 +15,7 @@ export function ScopeStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary })
   if (!wp) return null;
   const user = me.data?.name ?? "";
   const items = visibleScopeItems(wp);
-  const pending = items.filter((s) => s.status !== "template" && (!s.reason.trim() || (s.status !== "deleted" && !s.confirmed)));
+  const pending = items.filter((s) => s.status !== "template" && !s.reason.trim());
 
   const patch = (key: string) => (changes: Partial<ScopeItem>) => updateWp((w) => {
     const s = w.scopeItems.find((x) => x.key === key);
@@ -38,8 +38,8 @@ export function ScopeStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary })
     <>
       <Card title="1. Scope of Work" actions={<Badge tone="grey">Pencil = edit · Trash = delete · every change needs a reason</Badge>}>
         <p className="muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
-          Template text is shown as-is. Any change is a deviation from the template: give the reason, tick “Done editing”, and it is
-          registered in the deviation tracker when the work package is previewed or exported.
+          Template text is shown as-is. Any change is a deviation from the template and needs a reason. Changes and reasons are saved
+          automatically when you leave the field and appear in the deviation tracker straight away. Tick “Done” at the end of the page when the section is complete.
         </p>
         {groups.map((g) => (
           <div key={g.code} className="mb">
@@ -71,10 +71,13 @@ export function ScopeStep({ wpId, lib }: { wpId: string; lib: TemplateLibrary })
             </tbody>
           </table>
         </div>
-        {pending.length > 0 && <div className="banner warn mt">{pending.length} change(s) still need a reason or “Done editing”.</div>}
-        <div className="mt">
-          <Checkbox checked={wp.scopeReviewed} disabled={readOnly || pending.length > 0} label="Scope of work reviewed"
-            onChange={(on) => updateWp((w) => { w.scopeReviewed = on; })} />
+        {pending.length > 0 && <div className="banner warn mt">{pending.length} change(s) still need a reason before this section can be marked as done.</div>}
+        <div className="mt done-bar">
+          <Checkbox checked={wp.scopeReviewed} disabled={readOnly || pending.length > 0} label="Done – scope of work reviewed"
+            onChange={(on) => updateWp((w) => {
+              if (on) finalizeEdits(w.scopeItems, (i) => i.text.trim() !== i.templateText.trim(), (i) => ({ text: i.templateText }));
+              w.scopeReviewed = on;
+            })} />
         </div>
       </Card>
     </>

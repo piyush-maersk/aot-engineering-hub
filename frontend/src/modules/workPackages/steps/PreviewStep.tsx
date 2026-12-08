@@ -3,7 +3,7 @@ import { useDocuments } from "../../../api/queries";
 import { useCurrentUser } from "../../../auth/useCurrentUser";
 import { Badge, Card } from "../../../components/ui";
 import { FORMAT_LABEL, workPackageExport } from "../../../domain/exportModel";
-import { exportIssues, liveDeviations, registerDeviations, remainingPlaceholders } from "../../../domain/render";
+import { exportIssues, finalizeWorkPackageEdits, liveDeviations, registerDeviations, remainingPlaceholders } from "../../../domain/render";
 import type { TemplateLibrary } from "../../../domain/templates";
 import { BlocksPreview } from "../../../features/exports/BlocksPreview";
 import { ExportControls } from "../../../features/exports/ExportControls";
@@ -20,8 +20,13 @@ export function PreviewStep({ wpId, projectId, lib }: { wpId: string; projectId:
 
   const register = (via: string) => {
     if (!wp || readOnly) return;
-    const live = liveDeviations(wp, lib);
-    update((d) => { registerDeviations(d.artefacts.deviationRegister, wpId, live, via, user); });
+    // Commit rows that were left open (with a reason) so the tracker matches what is exported.
+    update((d) => {
+      const target = d.artefacts.workPackages.find((w) => w.id === wpId);
+      if (!target) return;
+      finalizeWorkPackageEdits(target);
+      registerDeviations(d.artefacts.deviationRegister, wpId, liveDeviations(target, lib), via, user);
+    });
   };
 
   // Previewing registers the current deviations in the tracker (once per visit).
@@ -55,7 +60,7 @@ export function PreviewStep({ wpId, projectId, lib }: { wpId: string; projectId:
             <ExportControls projectId={projectId} build={() => model}
               beforeExport={(f) => register(`Export (${FORMAT_LABEL[f]})`)}
               disabled={blocking.length > 0}
-              disabledReason={blocking.length ? `${blocking.length} change(s) need a reason or “Done editing” before export.` : undefined} />
+              disabledReason={blocking.length ? `${blocking.length} change(s) need a reason before export.` : undefined} />
           </div>
           <div>
             <h4>Open points</h4>
