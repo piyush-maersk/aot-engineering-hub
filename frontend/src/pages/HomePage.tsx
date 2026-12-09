@@ -9,16 +9,17 @@ import {
 import { CalendarIcon, FolderIcon, GridIcon, LayersIcon, ListIcon, PlusIcon } from "../components/icons";
 import { Button, Card, EmptyState, Loading, ProgressBar, Select, fmtDateTime } from "../components/ui";
 import { fmtDate } from "../domain/render";
-import { PROJECT_STATUSES, type ProjectListItem } from "../domain/types";
+import type { ProjectListItem } from "../domain/types";
 import { NewProjectModal } from "../features/dashboard/NewProjectModal";
 import { WorkPackageTracker } from "../features/dashboard/WorkPackageTracker";
+import { FeedbackModal } from "../features/feedback/FeedbackModal";
+import { StatusSearch } from "../features/dashboard/StatusSearch";
 import { REGIONS } from "../modules/overview/fields";
 
 type ViewMode = "cards" | "table";
 const VIEW_KEY = "aot.home.view";
 const DAY = 86_400_000;
-const FEEDBACK_TO = ["sadhika.jain@maersk.com", "piyush.phaske@maersk.com", "yukta.shah@maersk.com"];
-const FEEDBACK_HREF = `mailto:${FEEDBACK_TO.join(";")}?subject=${encodeURIComponent("AOT Engineering Hub – feedback")}`;
+const FILTER_REGIONS = REGIONS.filter((r) => r !== "GLOBAL");
 
 export function HomePage() {
   const { user } = useAuth();
@@ -27,19 +28,21 @@ export function HomePage() {
   const summary = usePortfolioSummary();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string>("All");
+  const [status, setStatus] = useState<string>("");
   const [region, setRegion] = useState<string>("All");
   const [creator, setCreator] = useState<string>("All");
   const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards"));
   const [creating, setCreating] = useState(false);
+  const [feedback, setFeedback] = useState(false);
 
   const list = projects.data ?? [];
   const creators = useMemo(() => [...new Set(list.map((p) => p.createdByEmail).filter(Boolean))].sort(), [list]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const st = status.trim().toLowerCase();
     const rows = list.filter((p) =>
-      (status === "All" || p.status === status) && (region === "All" || p.region === region) &&
+      (!st || p.status.toLowerCase().includes(st)) && (region === "All" || p.region === region) &&
       (creator === "All" || p.createdByEmail === creator) &&
       (!q || [p.name, p.customerName, p.fbmId, p.location, p.region, p.createdByEmail].some((v) => v?.toLowerCase().includes(q))));
     return [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -81,7 +84,7 @@ export function HomePage() {
             <p className="serif">Here’s where your deliverables stand today.</p>
             <div className="hero-actions">
               {canEdit(me.data) && <Button size="lg" onClick={() => setCreating(true)}><PlusIcon /> New project</Button>}
-              <a className="btn on-hero lg" href={FEEDBACK_HREF}>Feedback</a>
+              <Button size="lg" variant="on-hero" onClick={() => setFeedback(true)}>Feedback</Button>
               {insights.next && (
                 <FloatingChip tone="amber" style={{ animationDelay: "0.5s, 1s" }}>
                   {insights.next.ms.key} due {fmtDate(insights.next.ms.date)} · {insights.next.p.name}
@@ -120,8 +123,8 @@ export function HomePage() {
             <h2>Projects<span className="count">{filtered.length}{filtered.length !== list.length ? ` of ${list.length}` : ""}</span></h2>
             <div className="toolbar">
               <input className="search" placeholder="Search name, customer, FbM ID, location, creator…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 270 }} aria-label="Search projects" />
-              <Select value={status} onChange={setStatus} options={[{ value: "All", label: "All statuses" }, ...PROJECT_STATUSES.map((x) => ({ value: x, label: x }))]} style={{ width: 210 }} aria-label="Status" />
-              <Select value={region} onChange={setRegion} options={[{ value: "All", label: "All regions" }, ...REGIONS.map((x) => ({ value: x, label: x }))]} style={{ width: 130 }} aria-label="Region" />
+              <StatusSearch value={status} onChange={setStatus} />
+              <Select value={region} onChange={setRegion} options={[{ value: "All", label: "All regions" }, ...FILTER_REGIONS.map((x) => ({ value: x, label: x }))]} style={{ width: 130 }} aria-label="Region" />
               <Select value={creator} onChange={setCreator} options={[{ value: "All", label: "Created by: all" }, ...creators.map((x) => ({ value: x, label: x }))]} style={{ width: 200 }} aria-label="Created by" />
               <div className="segmented pill-seg" role="radiogroup" aria-label="View">
                 <button className={view === "cards" ? "on" : ""} onClick={() => changeView("cards")} aria-pressed={view === "cards"} title="Cards"><GridIcon /></button>
@@ -167,6 +170,7 @@ export function HomePage() {
         </aside>
       </div>
       {creating && <NewProjectModal onClose={() => setCreating(false)} onCreated={(id) => navigate(`/projects/${id}`)} />}
+      {feedback && <FeedbackModal onClose={() => setFeedback(false)} />}
     </>
   );
 }

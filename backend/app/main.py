@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from .config import get_settings
 from .db import dispose, migrate
-from .routers import common, documents, export, projects
+from .routers import common, documents, export, feedback, projects
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(projects.router)
     app.include_router(documents.router)
     app.include_router(export.router)
+    app.include_router(feedback.router)
     return app
 
 

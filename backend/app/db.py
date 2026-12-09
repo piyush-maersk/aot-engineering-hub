@@ -110,6 +110,24 @@ audit_log = Table(
     Column("details", Text, default=""),
 )
 
+feedback = Table(
+    "feedback", metadata,
+    Column("id", String(36), primary_key=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("user_name", String(200), default=""),
+    Column("user_email", String(200), default=""),
+    Column("contact_email", String(200), default=""),
+    Column("category", String(40), nullable=False),
+    Column("severity", String(20), nullable=False),
+    Column("page", String(200), default=""),
+    Column("summary", String(200), nullable=False),
+    Column("description", Text, nullable=False),
+    Column("steps", Text, default=""),
+    Column("url", String(500), default=""),
+    Column("user_agent", String(500), default=""),
+    Column("emailed", Integer, nullable=False, default=0),
+)
+
 work_packages = Table(
     "work_packages", metadata,
     Column("project_id", String(64), nullable=False),

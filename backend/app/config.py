@@ -34,6 +34,19 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./uploads")
     max_upload_mb: int = 25
 
+    # Feedback form: submissions are stored and emailed to these addresses over SMTP.
+    feedback_to: str = "sadhika.jain@maersk.com,piyush.phaske@maersk.com,yukta.shah@maersk.com"
+    smtp_host: str = ""                  # empty = email disabled (feedback is still stored)
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""                  # defaults to smtp_user
+    smtp_starttls: bool = True
+
+    @property
+    def feedback_recipients(self) -> list[str]:
+        return [e.strip() for e in self.feedback_to.split(",") if e.strip()]
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

@@ -142,6 +142,17 @@ select.pill-select { width: auto; min-height: 32px; border-radius: 999px; paddin
 .ring-legend li { display: flex; align-items: center; gap: 0.45rem; }
 .ring-legend i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .ring-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.status-search { position: relative; width: 210px; }
+.shot-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.shot-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--blue-50); }
+.shot-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-menu {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; margin: 0; padding: 0.3rem;
+  list-style: none; background: var(--white); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-hover);
+}
+.status-menu li { padding: 0.22rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 400; line-height: 1.35; color: var(--navy-900); cursor: pointer; white-space: nowrap; }
+.status-menu li:hover { background: var(--blue-50); }
+.status-menu li.on { background: var(--blue-100); }
 .mini-metric { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 0.4rem 0.5rem; text-align: center; }
 .mini-metric span { display: block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 .mini-metric b { font-size: 0.98rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
