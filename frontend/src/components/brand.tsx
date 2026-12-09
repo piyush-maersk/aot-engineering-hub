@@ -59,9 +59,43 @@ export function StatusPill({ children, tone = "blue", live }: { children: ReactN
 }
 
 export const PROJECT_STATUS_TONE: Record<string, PillTone> = {
-  Planning: "blue", Execution: "navy", "Go Live": "green", Hypercare: "amber", "Completed (BAU)": "green", "On Hold": "grey",
+  "Block/ Hold": "grey", "Not started": "grey",
+  "MS1.1 - PROV OF REQ": "blue", "MS1.2 - PROV OF SUP": "blue", "MS2 - FAT": "blue",
+  "MS3 - Commissioning & UT": "blue", "MS4 - SIT & UAT": "blue", "MS5 - Hypercare": "blue",
+  Cancel: "green", "MS6 - BAU": "green",
 };
 export const WP_STATUS_TONE: Record<string, PillTone> = { Draft: "grey", "In Review": "amber", Approved: "green", Issued: "navy" };
+
+export interface RingSegment { label: string; value: number | null; color: string }
+
+/** Concentric donut: one ring per metric, each in its own shade of blue; the centre shows the overall value. */
+export function MultiRing({ overall, segments, size = 104 }: { overall: number; segments: RingSegment[]; size?: number }) {
+  const sw = 8;
+  const gap = 3;
+  const shown = Math.round(overall);
+  return (
+    <div className="ring" style={{ width: size, height: size }} role="img"
+      aria-label={`${shown}% overall; ${segments.map((s) => `${s.label} ${s.value === null ? "n/a" : `${Math.round(s.value)}%`}`).join(", ")}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        {segments.map((s, i) => {
+          const r = (size - sw) / 2 - i * (sw + gap);
+          const c = 2 * Math.PI * r;
+          const v = Math.max(0, Math.min(100, s.value ?? 0));
+          return (
+            <g key={s.label}>
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--blue-100)" strokeWidth={sw} />
+              <circle className="ring-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={s.color} strokeWidth={sw} strokeLinecap="round"
+                strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+            </g>
+          );
+        })}
+      </svg>
+      <div className="ring-center">
+        <span className="ring-value" style={{ fontSize: size / 5 }}>{shown}<small>%</small></span>
+      </div>
+    </div>
+  );
+}
 
 export interface OrbitItem { label: string; value: number | null; color?: string }
 

@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import { useDocuments } from "../../api/queries";
 import { Badge, Button, Card, Field, Select, TextArea, TextInput } from "../../components/ui";
 import { DOC_ROLES, type Suggestion } from "../../domain/types";
+import { applyEstimation } from "../../features/documents/applyEstimation";
 import { useProjectStore } from "../../store/projectStore";
-import { BUSINESS_FIELDS, DETAIL_FIELDS, ENGINEERING_FIELDS } from "./fields";
+import { BUSINESS_FIELDS, DETAIL_FIELDS, ENGINEERING_FIELDS, REGIONS } from "./fields";
 import { useLayoutUrl } from "./useLayoutUrl";
 
 /** Suggestions per target field, best source first (master prompt B2 precedence). */
@@ -49,16 +50,19 @@ export function ProjectDetailsForm({ projectId }: { projectId: string }) {
     }
   });
   const hasSuggestions = Object.keys(suggestions).length > 0;
+  const estimation = Object.values(suggestions).flat().filter((s) => s.role === "Estimation");
+  const syncEstimation = () => update((x) => { applyEstimation(x, estimation); });
 
   return (
     <Card title="Project Overview & Warehouse Details" actions={
       <>
         <Badge tone="grey">Page 1 · A4</Badge>
+        {estimation.length > 0 && <Button size="sm" variant="secondary" onClick={syncEstimation}>Sync from estimation</Button>}
         {hasSuggestions && <Button size="sm" variant="secondary" onClick={fillEmpty}>Fill empty fields from documents</Button>}
       </>
     }>
       <p className="muted" style={{ fontSize: "0.85rem" }}>
-        Shared by every work package of this project. Values typed here always win over documents. Leave unknown values empty – they render as [TBC].
+        Shared by every work package of this project. The estimation workbook fills these fields when it is uploaded; fields it leaves blank keep your value. Leave unknown values empty – they render as [TBC].
       </p>
       <div className="grid cols-3">
         {DETAIL_FIELDS.map((f) => (
@@ -70,6 +74,8 @@ export function ProjectDetailsForm({ projectId }: { projectId: string }) {
           }>
             {f.key === "automation" ? (
               <Select value={d.automation as "" | "YES" | "NO"} onChange={(v) => set("automation", v)} options={[{ value: "", label: "–" }, "YES", "NO"]} />
+            ) : f.key === "region" ? (
+              <Select value={d.region} onChange={(v) => set("region", v)} options={[{ value: "", label: "–" }, ...REGIONS, ...(d.region && !(REGIONS as readonly string[]).includes(d.region) ? [d.region] : [])]} />
             ) : (
               <TextInput value={d[f.key]} onChange={(v) => set(f.key, v)} placeholder="[TBC]" />
             )}
@@ -126,13 +132,13 @@ export function TimelinesForm({ projectId }: { projectId: string }) {
 export function FloorLayoutCard({ projectId }: { projectId: string }) {
   const { doc, update } = useProjectStore();
   const docs = useDocuments(projectId);
-  const images = (docs.data ?? []).filter((d) => /\.(png|jpe?g|gif|webp|svg)$/i.test(d.filename));
+  const images = (docs.data ?? []).filter((d) => /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(d.filename) && (!/\.pdf$/i.test(d.filename) || d.role === "Layout" || d.extraction?.isLayoutCandidate));
   const selected = doc?.artefacts.overview.floorLayoutDocumentId ?? "";
   const url = useLayoutUrl(projectId, selected);
   if (!doc) return null;
   return (
     <Card title="Floor layout" actions={<Badge tone="grey">Page 1 · B5</Badge>}>
-      <p className="muted" style={{ fontSize: "0.85rem" }}>Upload a layout image (role "Layout" or a file name containing "layout"), then select it here.</p>
+      <p className="muted" style={{ fontSize: "0.85rem" }}>Upload a layout as an image or PDF (role "Layout" or a file name containing "layout"), then select it here. For a PDF, the first page is used.</p>
       <Select value={selected} onChange={(v) => update((x) => { x.artefacts.overview.floorLayoutDocumentId = v; })}
         options={[{ value: "", label: images.length ? "– none ([Insert floor layout]) –" : "No image uploaded yet" }, ...images.map((i) => ({ value: i.id, label: `${i.filename}${i.extraction?.isLayoutCandidate ? " (layout)" : ""}` }))]} />
       {url && <img src={url} alt="Floor layout" style={{ width: "100%", marginTop: "0.75rem", borderRadius: 8, border: "1px solid var(--border)" }} />}

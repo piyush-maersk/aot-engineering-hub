@@ -1,6 +1,9 @@
 // Mirrors backend/app/schemas.py. Field names follow the Work Package template / master prompt PART A.
 
-export const PROJECT_STATUSES = ["Planning", "Execution", "Go Live", "Hypercare", "Completed (BAU)", "On Hold"] as const;
+export const PROJECT_STATUSES = [
+  "Block/ Hold", "Not started", "MS1.1 - PROV OF REQ", "MS1.2 - PROV OF SUP", "MS2 - FAT",
+  "MS3 - Commissioning & UT", "MS4 - SIT & UAT", "MS5 - Hypercare", "MS6 - BAU", "Cancel",
+] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export const WP_STATUSES = ["Draft", "In Review", "Approved", "Issued"] as const;

@@ -4,19 +4,21 @@ import { usePortfolioSummary, useProjects } from "../api/queries";
 import { useAuth } from "../auth/AuthProvider";
 import { canEdit, useCurrentUser } from "../auth/useCurrentUser";
 import {
-  AnimatedNumber, FloatingChip, OrbitRing, PixelMosaic, PROJECT_STATUS_TONE, Sparkline, StatusPill, greeting, timeAgo,
+  AnimatedNumber, FloatingChip, MultiRing, OrbitRing, PixelMosaic, PROJECT_STATUS_TONE, Sparkline, StatusPill, greeting, timeAgo,
 } from "../components/brand";
-import { CalendarIcon, FolderIcon, GaugeIcon, GridIcon, LayersIcon, ListIcon, PlusIcon } from "../components/icons";
-import { Button, Card, EmptyState, Loading, ProgressBar, ProgressRing, Select, fmtDateTime } from "../components/ui";
+import { CalendarIcon, FolderIcon, GridIcon, LayersIcon, ListIcon, PlusIcon } from "../components/icons";
+import { Button, Card, EmptyState, Loading, ProgressBar, Select, fmtDateTime } from "../components/ui";
 import { fmtDate } from "../domain/render";
 import { PROJECT_STATUSES, type ProjectListItem } from "../domain/types";
 import { NewProjectModal } from "../features/dashboard/NewProjectModal";
 import { WorkPackageTracker } from "../features/dashboard/WorkPackageTracker";
+import { REGIONS } from "../modules/overview/fields";
 
-type SortKey = "updated" | "name" | "progress";
 type ViewMode = "cards" | "table";
 const VIEW_KEY = "aot.home.view";
 const DAY = 86_400_000;
+const FEEDBACK_TO = ["sadhika.jain@maersk.com", "piyush.phaske@maersk.com", "yukta.shah@maersk.com"];
+const FEEDBACK_HREF = `mailto:${FEEDBACK_TO.join(";")}?subject=${encodeURIComponent("AOT Engineering Hub – feedback")}`;
 
 export function HomePage() {
   const { user } = useAuth();
@@ -27,25 +29,21 @@ export function HomePage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("All");
   const [region, setRegion] = useState<string>("All");
-  const [sort, setSort] = useState<SortKey>("updated");
+  const [creator, setCreator] = useState<string>("All");
   const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards"));
   const [creating, setCreating] = useState(false);
 
   const list = projects.data ?? [];
-  const regions = useMemo(() => [...new Set(list.map((p) => p.region).filter(Boolean))].sort(), [list]);
+  const creators = useMemo(() => [...new Set(list.map((p) => p.createdByEmail).filter(Boolean))].sort(), [list]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const rows = list.filter((p) =>
       (status === "All" || p.status === status) && (region === "All" || p.region === region) &&
-      (!q || [p.name, p.customerName, p.fbmId, p.location, p.region].some((v) => v?.toLowerCase().includes(q))));
-    const by: Record<SortKey, (a: ProjectListItem, b: ProjectListItem) => number> = {
-      updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
-      name: (a, b) => a.name.localeCompare(b.name),
-      progress: (a, b) => (b.summary?.overall ?? 0) - (a.summary?.overall ?? 0),
-    };
-    return [...rows].sort(by[sort]);
-  }, [list, search, status, region, sort]);
+      (creator === "All" || p.createdByEmail === creator) &&
+      (!q || [p.name, p.customerName, p.fbmId, p.location, p.region, p.createdByEmail].some((v) => v?.toLowerCase().includes(q))));
+    return [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [list, search, status, region, creator]);
 
   const insights = useMemo(() => {
     const now = Date.now();
@@ -83,6 +81,7 @@ export function HomePage() {
             <p className="serif">Here’s where your deliverables stand today.</p>
             <div className="hero-actions">
               {canEdit(me.data) && <Button size="lg" onClick={() => setCreating(true)}><PlusIcon /> New project</Button>}
+              <a className="btn on-hero lg" href={FEEDBACK_HREF}>Feedback</a>
               {insights.next && (
                 <FloatingChip tone="amber" style={{ animationDelay: "0.5s, 1s" }}>
                   {insights.next.ms.key} due {fmtDate(insights.next.ms.date)} · {insights.next.p.name}
@@ -111,10 +110,8 @@ export function HomePage() {
           sub={`${s?.byStatus?.Execution ?? 0} in execution`} extra={<Sparkline data={insights.created} />} />
         <KpiTile icon={<CalendarIcon />} label="Milestones due · 14 days" value={insights.dueSoon}
           sub={s?.milestonePlan.overdue ? <><span className="dot red" /> {s.milestonePlan.overdue} overdue activities</> : <><span className="dot green" /> Nothing overdue</>} />
-        <KpiTile icon={<LayersIcon />} label="Work packages in draft" value={s?.workPackages.byStatus?.Draft ?? 0}
-          sub={`${s?.workPackages.byStatus?.["In Review"] ?? 0} in review · ${s?.workPackages.count ?? 0} total`} />
-        <KpiTile icon={<GaugeIcon />} label="Avg. information completeness" value={s?.workPackages.avgCompleteness ?? 0} suffix="%"
-          sub={<div style={{ flex: 1 }}><ProgressBar value={s?.workPackages.avgCompleteness ?? 0} size="sm" /></div>} />
+        <KpiTile icon={<LayersIcon />} label="Work packages due" value={(s?.workPackages.byStatus?.Draft ?? 0) + (s?.workPackages.byStatus?.["In Review"] ?? 0)}
+          sub={`${s?.workPackages.byStatus?.Draft ?? 0} in draft · ${s?.workPackages.byStatus?.["In Review"] ?? 0} in review · ${s?.workPackages.count ?? 0} total`} />
       </div>
 
       <div className="home-layout">
@@ -122,13 +119,10 @@ export function HomePage() {
           <div className="section-head">
             <h2>Projects<span className="count">{filtered.length}{filtered.length !== list.length ? ` of ${list.length}` : ""}</span></h2>
             <div className="toolbar">
-              <input className="search" placeholder="Search name, customer, FbM ID, location…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 270 }} aria-label="Search projects" />
-              <Select value={status} onChange={setStatus} options={[{ value: "All", label: "All statuses" }, ...PROJECT_STATUSES.map((x) => ({ value: x, label: x }))]} style={{ width: 150 }} aria-label="Status" />
-              {regions.length > 0 && (
-                <Select value={region} onChange={setRegion} options={[{ value: "All", label: "All regions" }, ...regions.map((x) => ({ value: x, label: x }))]} style={{ width: 130 }} aria-label="Region" />
-              )}
-              <Select<SortKey> value={sort} onChange={setSort} aria-label="Sort" style={{ width: 160 }}
-                options={[{ value: "updated", label: "Recently updated" }, { value: "name", label: "Name A–Z" }, { value: "progress", label: "Most progress" }]} />
+              <input className="search" placeholder="Search name, customer, FbM ID, location, creator…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 270 }} aria-label="Search projects" />
+              <Select value={status} onChange={setStatus} options={[{ value: "All", label: "All statuses" }, ...PROJECT_STATUSES.map((x) => ({ value: x, label: x }))]} style={{ width: 210 }} aria-label="Status" />
+              <Select value={region} onChange={setRegion} options={[{ value: "All", label: "All regions" }, ...REGIONS.map((x) => ({ value: x, label: x }))]} style={{ width: 130 }} aria-label="Region" />
+              <Select value={creator} onChange={setCreator} options={[{ value: "All", label: "Created by: all" }, ...creators.map((x) => ({ value: x, label: x }))]} style={{ width: 200 }} aria-label="Created by" />
               <div className="segmented pill-seg" role="radiogroup" aria-label="View">
                 <button className={view === "cards" ? "on" : ""} onClick={() => changeView("cards")} aria-pressed={view === "cards"} title="Cards"><GridIcon /></button>
                 <button className={view === "table" ? "on" : ""} onClick={() => changeView("table")} aria-pressed={view === "table"} title="Table"><ListIcon /></button>
@@ -145,7 +139,7 @@ export function HomePage() {
               </EmptyState>
             </Card>
           ) : view === "cards" ? (
-            <div className="proj-grid stagger" key={`${status}-${region}-${sort}`}>
+            <div className="proj-grid stagger" key={`${status}-${region}-${creator}`}>
               {filtered.map((p, i) => <ProjectCard key={p.id} p={p} seed={i + 11} onOpen={() => navigate(`/projects/${p.id}`)} />)}
             </div>
           ) : (
@@ -204,12 +198,16 @@ function ProjectCard({ p, seed, onOpen }: { p: ProjectListItem; seed: number; on
       <div className="proj-bottom">
         <PixelMosaic edge="top" seed={seed} rows={2} cell={14} cols={40} density={0.7} />
         <div className="proj-stats">
-          <ProgressRing value={s?.overall ?? 0} size={68} label="overall" />
-          <div className="mini-metrics">
-            <div className="mini-metric"><span>MP</span><b>{pct(s?.milestonePlan.progress)}</b></div>
-            <div className="mini-metric"><span>WP</span><b>{s?.workPackages.count ? pct(s.workPackages.progress) : "—"}</b></div>
-            <div className="mini-metric"><span>CL</span><b>—</b></div>
-          </div>
+          <MultiRing overall={s?.overall ?? 0} size={104} segments={[
+            { label: "Milestone plan", value: s?.milestonePlan.progress ?? 0, color: "var(--blue-700)" },
+            { label: "Work packages", value: s?.workPackages.count ? s.workPackages.progress : null, color: "var(--blue-600)" },
+            { label: "Checklists", value: null, color: "var(--ring-start)" },
+          ]} />
+          <ul className="ring-legend">
+            <li><i style={{ background: "var(--blue-700)" }} />Milestone plan <b>{pct(s?.milestonePlan.progress)}</b></li>
+            <li><i style={{ background: "var(--blue-600)" }} />Work packages <b>{s?.workPackages.count ? pct(s.workPackages.progress) : "—"}</b></li>
+            <li><i style={{ background: "var(--ring-start)" }} />Checklists <b>—</b></li>
+          </ul>
         </div>
         <div className="proj-foot">
           <span className="row" style={{ gap: "0.35rem" }}>

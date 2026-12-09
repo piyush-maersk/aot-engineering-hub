@@ -49,6 +49,10 @@ export function workPackageExport(doc: ProjectDocument, wp: WorkPackage, lib: Te
       ...DETAIL_ROWS.map((row) => ({ cells: row.flatMap(([k, l]) => [label(l), c(orTbc(d[k]))]) })),
       { cells: [label("Additional Comments"), c(d.additionalComments ?? "", { colspan: 5 })] },
     ] },
+    ...(overview.projectContext.trim() ? [
+      { type: "heading", level: 3, text: "Additional Project Context" } as Block,
+      { type: "paragraph", text: overview.projectContext.trim() } as Block,
+    ] : []),
     { type: "heading", level: 3, text: "Project Timelines" },
     { type: "paragraph", text: "Business Milestones:", bold: true },
     { type: "table", rows: [{ cells: [c(`LOI/ Award: ${fmtDate(bm.loiAward)}`), c(`Site access: ${fmtDate(bm.siteAccess)}`),

@@ -28,7 +28,7 @@ from ..auth import User
 from ..config import get_settings
 from ..db import (as_utc, audit_log, get_engine, milestone_activities, project_presence,
                   project_snapshots, projects, utcnow, work_packages)
-from ..schemas import CreateProjectRequest, ProjectDocument
+from ..schemas import LEGACY_PROJECT_STATUSES, CreateProjectRequest, ProjectDocument
 from ..template_library import milestone_plan_template, work_package_library
 from .progress import project_summary, work_package_completeness
 
@@ -58,7 +58,7 @@ def _header_columns(doc: dict) -> dict:
     details = doc["artefacts"].get("overview", {}).get("projectDetails", {})
     return {
         "name": doc["project"]["name"],
-        "status": doc["project"].get("status", "Planning"),
+        "status": doc["project"].get("status", "Not started"),
         "fbm_id": details.get("fbmId", "")[:40],
         "customer_name": details.get("customerName", "")[:200],
         "region": details.get("region", "")[:40],
@@ -97,6 +97,8 @@ def seed_milestone_plan() -> list[dict]:
 
 def migrate_document(doc: dict) -> dict:
     """Replace milestone plans created before the optimized 29-row template (agreed: old data is dropped)."""
+    header = doc.get("project", {})
+    header["status"] = LEGACY_PROJECT_STATUSES.get(header.get("status"), header.get("status"))
     plan = doc.get("artefacts", {}).get("milestonePlan") or {}
     if plan.get("templateVersion") != milestone_plan_template()["templateVersion"]:
         doc["artefacts"]["milestonePlan"] = {

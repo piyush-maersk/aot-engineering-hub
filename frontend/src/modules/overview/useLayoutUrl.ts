@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import { fetchBlobUrl } from "../../api/client";
+import { useDocuments } from "../../api/queries";
 
-/** Loads a protected uploaded image as an object URL (needs the bearer token, so <img src> can't fetch it directly). */
+/** Loads a protected uploaded layout as an object URL (needs the bearer token, so <img src> can't fetch it directly). A PDF shows its first page. */
 export function useLayoutUrl(projectId: string, documentId: string) {
   const [url, setUrl] = useState("");
+  const docs = useDocuments(projectId);
+  const isPdf = /\.pdf$/i.test(docs.data?.find((d) => d.id === documentId)?.filename ?? "");
+  const path = isPdf ? `/projects/${projectId}/documents/${documentId}/pages/0` : `/projects/${projectId}/documents/${documentId}/file`;
   useEffect(() => {
-    if (!documentId) {
+    if (!documentId || docs.isLoading) {
       setUrl("");
       return;
     }
     let revoked = false;
     let current = "";
-    fetchBlobUrl(`/projects/${projectId}/documents/${documentId}/file`)
+    fetchBlobUrl(path)
       .then((u) => {
         if (revoked) URL.revokeObjectURL(u);
         else setUrl((current = u));
@@ -21,6 +25,6 @@ export function useLayoutUrl(projectId: string, documentId: string) {
       revoked = true;
       if (current) URL.revokeObjectURL(current);
     };
-  }, [projectId, documentId]);
+  }, [path, documentId, docs.isLoading]);
   return url;
 }

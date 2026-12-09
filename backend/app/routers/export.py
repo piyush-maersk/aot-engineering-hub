@@ -9,9 +9,24 @@ from sqlalchemy import and_, select
 from ..auth import User, get_current_user
 from ..db import documents, get_engine, projects
 from ..services.export import MEDIA, ExportRequest, image_ids, render, safe_file_name
+from ..services.preview import pdf_page_png
 from ..services.projects import _audit
 
 router = APIRouter(prefix="/projects/{project_id}/export", tags=["export"])
+
+
+def _rasterize_pdfs(images: dict[str, Path]) -> dict[str, Path]:
+    """A PDF floor layout is exported as its first page, rendered to PNG (cached next to the upload)."""
+    out: dict[str, Path] = {}
+    for doc_id, path in images.items():
+        if path.suffix.lower() == ".pdf":
+            try:
+                pdf_page_png(path, 0)
+                path = path.with_name(f"{path.name}.pages") / "0.png"
+            except Exception:
+                continue
+        out[doc_id] = path
+    return out
 
 
 @router.post("")
@@ -25,6 +40,7 @@ async def export_document(project_id: str, body: ExportRequest, user: User = Dep
             documents.c.project_id == project_id, documents.c.id.in_(ids),
             documents.c.deleted_at.is_(None))))).all() if ids else []
     images = {r.id: Path(r.storage_path) for r in rows if Path(r.storage_path).exists()}
+    images = await run_in_threadpool(_rasterize_pdfs, images)
     data = await run_in_threadpool(render, body, images)
     file_name = safe_file_name(body.fileName, body.format)
     async with get_engine().begin() as conn:

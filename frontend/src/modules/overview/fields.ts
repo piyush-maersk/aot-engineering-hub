@@ -1,5 +1,7 @@
 import type { ProjectDetails } from "../../domain/types";
 
+export const REGIONS = ["APA", "EUR", "IMEA", "NAM", "LAM", "GLOBAL"] as const;
+
 /** Labels are the exact Page 1 template labels; hints/examples come from the SOP (A4 table). */
 export const DETAIL_FIELDS: { key: keyof ProjectDetails; label: string; hint: string; example?: string }[] = [
   { key: "customerName", label: "Customer Name", hint: "Customer / brand name", example: "On Running" },

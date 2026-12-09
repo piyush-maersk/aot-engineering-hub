@@ -84,7 +84,7 @@ def _extract_named(path: Path, filename: str, role: str) -> dict:
         s["source"] = filename
     for b in result["bom"]:
         b["source"] = b["source"].replace(path.name, filename)
-    if Path(filename).suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"):
+    if Path(filename).suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf"):
         result["isLayoutCandidate"] = role == "Layout" or "layout" in filename.lower()
     return result
 

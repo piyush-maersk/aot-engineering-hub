@@ -6,6 +6,8 @@ import { DownloadIcon, EyeIcon } from "../../components/icons";
 import { Badge, Button, Card, EmptyState, Select, fmtDateTime } from "../../components/ui";
 import { DOC_ROLES, type DocRole, type SourceDocument } from "../../domain/types";
 import { FIELD_LABELS } from "../../modules/overview/fields";
+import { useProjectStore } from "../../store/projectStore";
+import { applyEstimation } from "./applyEstimation";
 import { DocumentViewer, downloadDocument } from "./DocumentViewer";
 
 const ROLE_HINT: Record<DocRole, string> = {
@@ -20,7 +22,7 @@ const ROLE_HINT: Record<DocRole, string> = {
 function guessRole(name: string): DocRole {
   const n = name.toLowerCase();
   if (/\.(png|jpe?g|gif|webp|svg)$/.test(n) || n.includes("layout")) return "Layout";
-  if (n.includes("estimat")) return "Estimation";
+  if (n.includes("estimat") || (/\.xlsx?m?$/.test(n) && /\bfbm\b/.test(n))) return "Estimation";
   if (n.includes("bom") || n.includes("bill of material")) return "BOM";
   if (n.includes("concept")) return "Concept";
   if (n.includes("brd") || n.includes("requirement")) return "BRD";
@@ -30,24 +32,35 @@ function guessRole(name: string): DocRole {
 export function DocumentsPanel({ projectId, readOnly }: { projectId: string; readOnly?: boolean }) {
   const qc = useQueryClient();
   const docs = useDocuments(projectId);
+  const update = useProjectStore((s) => s.update);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [viewing, setViewing] = useState<SourceDocument | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["documents", projectId] });
 
+  // The estimation workbook fills the Project Overview as soon as it is read.
+  const syncEstimation = (d: SourceDocument) => {
+    if (readOnly || d.role !== "Estimation") return;
+    let written = 0;
+    update((x) => { written = applyEstimation(x, d.extraction?.suggestions ?? []); });
+    if (written) setNotice(`${written} field${written === 1 ? "" : "s"} filled from ${d.filename}.`);
+  };
+
   const upload = async (files: FileList | File[]) => {
     setError("");
+    setNotice("");
     for (const f of Array.from(files)) {
       setBusy((b) => b + 1);
       try {
         const form = new FormData();
         form.append("file", f);
         form.append("role", guessRole(f.name));
-        await api(`/projects/${projectId}/documents`, { method: "POST", form });
+        syncEstimation(await api<SourceDocument>(`/projects/${projectId}/documents`, { method: "POST", form }));
       } catch (e) {
         setError(`${f.name}: ${(e as Error).message}`);
       } finally {
@@ -58,7 +71,7 @@ export function DocumentsPanel({ projectId, readOnly }: { projectId: string; rea
   };
 
   const changeRole = async (d: SourceDocument, role: DocRole) => {
-    await api(`/projects/${projectId}/documents/${d.id}/extract`, { method: "POST", body: { role } });
+    syncEstimation(await api<SourceDocument>(`/projects/${projectId}/documents/${d.id}/extract`, { method: "POST", body: { role } }));
     await refresh();
   };
 
@@ -86,6 +99,7 @@ export function DocumentsPanel({ projectId, readOnly }: { projectId: string; rea
         </div>
       )}
       {error && <div className="banner error mt">{error}</div>}
+      {notice && <div className="banner mt">{notice}</div>}
       <div className="mt">
         {!docs.data?.length ? (
           <EmptyState title="No documents yet">Upload the BRD, estimation workbook, BOM, concept design or layout to pre-fill the templates.</EmptyState>

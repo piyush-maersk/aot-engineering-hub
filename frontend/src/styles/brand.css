@@ -95,7 +95,7 @@ select.pill-select { width: auto; min-height: 32px; border-radius: 999px; paddin
 .hero-ring-card .eyebrow { margin-bottom: 0.5rem; display: block; }
 
 /* ---------- KPI tiles ---------- */
-.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .kpi-row { grid-template-columns: 1fr; } }
 .kpi-tile { position: relative; overflow: hidden; padding: 1rem 1.1rem; border-radius: var(--radius-lg); background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0.35rem; transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease); }
@@ -138,6 +138,10 @@ select.pill-select { width: auto; min-height: 32px; border-radius: 999px; paddin
 .proj-card .proj-bottom > :not(.pixel-mosaic) { position: relative; z-index: 1; }
 .proj-stats { display: flex; align-items: center; gap: 1rem; }
 .mini-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; flex: 1; }
+.ring-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 0; font-size: 0.8rem; color: var(--navy-900); }
+.ring-legend li { display: flex; align-items: center; gap: 0.45rem; }
+.ring-legend i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.ring-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
 .mini-metric { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 0.4rem 0.5rem; text-align: center; }
 .mini-metric span { display: block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 .mini-metric b { font-size: 0.98rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
@@ -153,8 +157,7 @@ select.pill-select { width: auto; min-height: 32px; border-radius: 999px; paddin
 .change-text { min-width: 0; font-size: 0.87rem; color: var(--navy-900); }
 .change-text strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .change-text small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.change-status { font-size: 0.75rem; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
-.change-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.change-status { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .change-status.green { color: var(--green); } .change-status.info { color: var(--info); } .change-status.red { color: var(--red); }
 .change-status.amber { color: #b97a12; } .change-status.navy { color: var(--navy-900); } .change-status.grey { color: var(--muted); }
 

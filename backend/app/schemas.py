@@ -9,7 +9,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-PROJECT_STATUSES = ("Planning", "Execution", "Go Live", "Hypercare", "Completed (BAU)", "On Hold")
+PROJECT_STATUSES = (
+    "Block/ Hold", "Not started", "MS1.1 - PROV OF REQ", "MS1.2 - PROV OF SUP", "MS2 - FAT",
+    "MS3 - Commissioning & UT", "MS4 - SIT & UAT", "MS5 - Hypercare", "MS6 - BAU", "Cancel",
+)
+LEGACY_PROJECT_STATUSES = {
+    "Planning": "Not started", "Execution": "MS2 - FAT", "Go Live": "MS4 - SIT & UAT",
+    "Hypercare": "MS5 - Hypercare", "Completed (BAU)": "MS6 - BAU", "On Hold": "Block/ Hold",
+}
 WP_STATUSES = ("Draft", "In Review", "Approved", "Issued")
 ITEM_STATUSES = ("template", "edited", "deleted", "added")
 MS_STATUSES = ("Not Started", "In Progress", "Complete", "Not Applicable")
@@ -24,7 +31,7 @@ class Lenient(BaseModel):
 class ProjectHeader(Lenient):
     id: str
     name: str = Field(min_length=1, max_length=200)
-    status: Literal[PROJECT_STATUSES] = "Planning"  # type: ignore[valid-type]
+    status: Literal[PROJECT_STATUSES] = "Not started"  # type: ignore[valid-type]
     description: str = ""
 
 
@@ -212,7 +219,7 @@ class SaveRequest(ProjectDocument):
 
 class CreateProjectRequest(Lenient):
     name: str = Field(min_length=1, max_length=200)
-    status: Literal[PROJECT_STATUSES] = "Planning"  # type: ignore[valid-type]
+    status: Literal[PROJECT_STATUSES] = "Not started"  # type: ignore[valid-type]
     description: str = ""
     projectDetails: ProjectDetails = Field(default_factory=ProjectDetails)
     seedMilestonePlan: bool = True

@@ -7,7 +7,7 @@ import { PROJECT_STATUSES, type ProjectStatus } from "../../domain/types";
 export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
-  const [status, setStatus] = useState<ProjectStatus>("Planning");
+  const [status, setStatus] = useState<ProjectStatus>("Not started");
   const [customerName, setCustomerName] = useState("");
   const [fbmId, setFbmId] = useState("");
   const [region, setRegion] = useState("");

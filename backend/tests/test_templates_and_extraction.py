@@ -66,6 +66,32 @@ def test_estimation_workbook_maps_b6_rules_and_bom(client, project):
                           "model": "HP Elite 800", "quantity": "5", "source": "Estimation.xlsx (Sheet)"}]
 
 
+def test_scope_of_work_header_block_fills_overview_fields(client, project):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Scope_Of_Work"
+    rows = {
+        7: {"B": "FbM ID", "C": 6296}, 9: {"B": "Region", "C": "EUR"}, 10: {"B": "Country", "C": "Denmark"},
+        11: {"B": "City", "C": "Fredericia"}, 13: {"D": "CL Site ID", "F": "DKFRC01"},
+        14: {"D": "Size Location", "F": "5000 Sqm"}, 15: {"B": "Customer Name", "C": "Arla", "D": "WMS Type", "F": "No System Required"},
+        16: {"B": "Expected Go-live", "C": "2027-01-11"}, 17: {"B": "Operation Type", "C": "Cold Storage (MCL)"},
+        20: {"I": "Maersk", "J": "Customer", "K": "3rd Party"},      # cost-table header must not be read as a value
+    }
+    for r, cells in rows.items():
+        for col, v in cells.items():
+            ws[f"{col}{r}"] = v
+    buf = io.BytesIO()
+    wb.save(buf)
+    ex = _upload(client, project["project"]["id"], "FbM (ID 6296) Denmark - V1.xlsx", buf.getvalue(), "Estimation").json()["extraction"]
+    got = {s["field"]: s["value"] for s in ex["suggestions"]}
+    assert got["projectDetails.customerName"] == "Arla"
+    assert got["projectDetails.location"] == "Fredericia, Denmark"
+    assert got["projectDetails.siteId"] == "DKFRC01"
+    assert got["projectDetails.warehouseArea"] == "5,000 sqm"
+    assert got["projectDetails.wms"] == "No System Required"
+    assert got["businessMilestones.gld"] == "2027-01-11"
+
+
 def test_docx_overview_grid_pairs_labels_with_values(client, project):
     d = docx.Document()
     t = d.add_table(rows=3, cols=6)

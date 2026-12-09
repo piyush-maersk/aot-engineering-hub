@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from .config import get_settings
+from .schemas import LEGACY_PROJECT_STATUSES
 
 log = logging.getLogger(__name__)
 metadata = MetaData()
@@ -43,7 +44,7 @@ projects = Table(
     "projects", metadata,
     Column("id", String(64), primary_key=True),
     Column("name", String(200), nullable=False),
-    Column("status", String(40), nullable=False, default="Planning"),
+    Column("status", String(40), nullable=False, default="Not started"),
     Column("fbm_id", String(40), default=""),
     Column("customer_name", String(200), default=""),
     Column("region", String(40), default=""),
@@ -160,6 +161,8 @@ async def migrate() -> None:
     try:
         async with get_engine().begin() as conn:
             await conn.run_sync(metadata.create_all)
+            for old, new in LEGACY_PROJECT_STATUSES.items():
+                await conn.execute(projects.update().where(projects.c.status == old).values(status=new))
     except Exception:  # pragma: no cover - mirrors blueprint: log and continue on existing schema
         log.exception("Schema migration failed; continuing with existing schema")
 

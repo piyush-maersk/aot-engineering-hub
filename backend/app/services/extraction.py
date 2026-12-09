@@ -22,7 +22,7 @@ FIELD_SYNONYMS: dict[str, list[str]] = {
     "projectDetails.fbmId": ["fbm id", "fbm", "fbmid", "fbm no", "fbm number"],
     "projectDetails.location": ["location"],
     "projectDetails.siteId": ["site id", "cl site id", "site code", "site no"],
-    "projectDetails.warehouseArea": ["warehouse area", "location size", "site size", "warehouse size",
+    "projectDetails.warehouseArea": ["warehouse area", "location size", "site size", "size location", "warehouse size",
                                      "area sqm", "total area"],
     "projectDetails.contractLength": ["contract length", "contract duration", "contract term"],
     "projectDetails.product": ["product", "product category"],
@@ -33,12 +33,13 @@ FIELD_SYNONYMS: dict[str, list[str]] = {
     "projectDetails.automationType": ["automation type", "type of automation"],
     "projectDetails.dailyThroughput": ["daily throughput", "throughput per day", "daily volume",
                                        "units per day", "orders per day"],
-    "projectDetails.wms": ["wms", "wms/yms/dms", "wms yms dms", "warehouse management system"],
+    "projectDetails.wms": ["wms", "wms/yms/dms", "wms yms dms", "warehouse management system", "wms type"],
     "projectDetails.wcs": ["wcs", "warehouse control system"],
     "projectDetails.otherApp": ["other app", "other application", "other applications"],
     "businessMilestones.loiAward": ["loi", "loi award", "award date", "loi/ award", "contract award"],
     "businessMilestones.siteAccess": ["site access", "site access date"],
-    "businessMilestones.gld": ["gld", "go live", "go-live", "go live date", "go-live date", "go live tbc"],
+    "businessMilestones.gld": ["gld", "go live", "go-live", "go live date", "go-live date", "go live tbc",
+                              "expected go live", "expected golive"],
     "businessMilestones.bau": ["bau", "bau date"],
 }
 _LABEL_TO_FIELD = {}
@@ -54,6 +55,7 @@ NAME_HEADERS = {"description", "hardware name", "hardware", "item", "item descri
 MODEL_HEADERS = {"model", "part number", "model / part number", "part no", "sku", "comments", "model/part"}
 CATEGORY_HEADERS = {"category", "section", "area", "type"}
 EXCLUDED_BOM = re.compile(r"(installation|monthly|hosting|service|support|travel|spare kit|labou?r)", re.I)
+ESTIMATION_SHEETS = {"scopeofwork", "estimationsummary"}
 
 
 @dataclass
@@ -105,6 +107,9 @@ def _to_iso_date(value: str) -> str:
 
 def _format_area(value: str) -> str:
     """B6: format bare numbers as '32,060 sqm'; values that already carry units are kept verbatim."""
+    unit = re.fullmatch(r"(\d[\d,]*)\s*(sqm|sq\.? ?m|m2|m²)", value.strip(), re.I)
+    if unit:
+        value = unit.group(1)
     if not re.fullmatch(r"[\d.,\s]+", value):
         return value
     try:
@@ -179,9 +184,12 @@ def _xlsx(path: Path, role: str) -> tuple[list[Suggestion], list[dict], str]:
     text_parts: list[str] = []
     for ws in wb.worksheets:
         rows = [[_cell_text(c) for c in r] for r in ws.iter_rows(values_only=True)]
+        # The estimation tool puts the project header block in the first rows; below it are cost tables whose
+        # column headers (e.g. "Customer", "Maersk") must never be read as label/value pairs.
+        label_rows = 18 if re.sub(r"[^a-z]", "", ws.title.lower()) in ESTIMATION_SHEETS else len(rows)
         for ri, row in enumerate(rows):
             for ci, label in enumerate(row):
-                if not label or len(label) > 60:
+                if ri >= label_rows or not label or len(label) > 60:
                     continue
                 value = next((row[j] for j in range(ci + 1, min(ci + 4, len(row))) if row[j]), "")
                 suggestions += _map_pair(label, value, path.name, f"{ws.title}!R{ri + 1}C{ci + 1}", role)
