@@ -83,7 +83,7 @@ export function HomePage() {
             <h1>{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
             <p className="serif">Here’s where your deliverables stand today.</p>
             <div className="hero-actions">
-              {canEdit(me.data) && <Button size="lg" onClick={() => setCreating(true)}><PlusIcon /> New project</Button>}
+              {me.data?.role !== "Viewer" && <Button size="lg" onClick={() => setCreating(true)}><PlusIcon /> New project</Button>}
               <Button size="lg" variant="on-hero" onClick={() => setFeedback(true)}>Feedback</Button>
               {insights.next && (
                 <FloatingChip tone="amber" style={{ animationDelay: "0.5s, 1s" }}>
@@ -203,14 +203,14 @@ function ProjectCard({ p, seed, onOpen }: { p: ProjectListItem; seed: number; on
         <PixelMosaic edge="top" seed={seed} rows={2} cell={14} cols={40} density={0.7} />
         <div className="proj-stats">
           <MultiRing overall={s?.overall ?? 0} size={104} segments={[
-            { label: "Milestone plan", value: s?.milestonePlan.progress ?? 0, color: "var(--blue-700)" },
-            { label: "Work packages", value: s?.workPackages.count ? s.workPackages.progress : null, color: "var(--blue-600)" },
-            { label: "Checklists", value: null, color: "var(--ring-start)" },
+            { label: "Milestone", value: s?.milestonePlan.progress ?? 0, color: "#003B5C" },
+            { label: "Work Package", value: s?.workPackages.count ? s.workPackages.progress : null, color: "#008C95" },
+            { label: "Checklist", value: null, color: "#E87722" },
           ]} />
           <ul className="ring-legend">
-            <li><i style={{ background: "var(--blue-700)" }} />Milestone plan <b>{pct(s?.milestonePlan.progress)}</b></li>
-            <li><i style={{ background: "var(--blue-600)" }} />Work packages <b>{s?.workPackages.count ? pct(s.workPackages.progress) : "—"}</b></li>
-            <li><i style={{ background: "var(--ring-start)" }} />Checklists <b>—</b></li>
+            <li><i style={{ background: "#003B5C" }} />Milestone <b>{pct(s?.milestonePlan.progress)}</b></li>
+            <li><i style={{ background: "#008C95" }} />Work Package <b>{s?.workPackages.count ? pct(s.workPackages.progress) : "—"}</b></li>
+            <li><i style={{ background: "#E87722" }} />Checklist <b>—</b></li>
           </ul>
         </div>
         <div className="proj-foot">

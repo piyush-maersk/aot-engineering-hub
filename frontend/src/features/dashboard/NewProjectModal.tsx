@@ -12,12 +12,12 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
   const [fbmId, setFbmId] = useState("");
   const [region, setRegion] = useState("");
   const [location, setLocation] = useState("");
-  const [seed, setSeed] = useState(true);
+  const [nameError, setNameError] = useState(false);
 
   const create = useMutation({
     mutationFn: () => api<{ id: string }>("/projects", {
       method: "POST",
-      body: { name: name.trim(), status, seedMilestonePlan: seed, projectDetails: { customerName, fbmId, region, location } },
+      body: { name: name.trim(), status, seedMilestonePlan: true, projectDetails: { customerName, fbmId, region, location } },
     }),
     onSuccess: async (r) => {
       await qc.invalidateQueries({ queryKey: ["projects"] });
@@ -30,12 +30,12 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
     <Modal title="New project" onClose={onClose} footer={
       <>
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button disabled={!name.trim() || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create project"}</Button>
+        <Button disabled={create.isPending} onClick={() => (name.trim() ? create.mutate() : setNameError(true))}>{create.isPending ? "Creating…" : "Create project"}</Button>
       </>
     }>
       <div className="grid cols-2">
-        <Field label="Project name *" hint="e.g. ON Running – Noda DC" className="span-2">
-          <TextInput value={name} onChange={setName} autoFocus />
+        <Field label="Project name *" hint="e.g. ON Running – Noda DC" error={nameError && !name.trim() ? "Please enter a project name." : undefined} className="span-2">
+          <TextInput value={name} onChange={(v) => { setName(v); setNameError(false); }} autoFocus />
         </Field>
         <Field label="Lifecycle status">
           <Select value={status} onChange={setStatus} options={PROJECT_STATUSES} />
@@ -45,10 +45,6 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
         <Field label="Region" hint="Maersk region, e.g. APA, EUR, NAM"><TextInput value={region} onChange={setRegion} /></Field>
         <Field label="Location" hint="City, Country"><TextInput value={location} onChange={setLocation} /></Field>
       </div>
-      <label className="check mt">
-        <input type="checkbox" checked={seed} onChange={(e) => setSeed(e.target.checked)} />
-        Start the Milestone Plan from the AOT Milestone Plan template (MS0 – MS6 activities)
-      </label>
       <p className="muted mt" style={{ fontSize: "0.85rem" }}>All other project details can be typed in or extracted from uploaded documents after the project is created.</p>
       {create.error && <div className="banner error">{(create.error as Error).message}</div>}
     </Modal>

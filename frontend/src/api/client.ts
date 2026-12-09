@@ -33,7 +33,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const data = text ? safeJson(text) : undefined;
   if (!res.ok) {
     const detail = typeof data === "object" && data && "detail" in data ? (data as { detail: unknown }).detail : text;
-    throw new ApiError(res.status, data, typeof detail === "string" ? detail : `Request failed (${res.status})`);
+    const unreachable = [502, 503, 504].includes(res.status);
+    const message = unreachable ? "Cannot reach the server. Please make sure the backend is running and try again."
+      : typeof detail === "string" && detail.trim() ? detail : `Request failed (${res.status})`;
+    throw new ApiError(res.status, data, message);
   }
   return data as T;
 }

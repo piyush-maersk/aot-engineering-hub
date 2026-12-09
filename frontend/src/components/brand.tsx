@@ -68,24 +68,27 @@ export const WP_STATUS_TONE: Record<string, PillTone> = { Draft: "grey", "In Rev
 
 export interface RingSegment { label: string; value: number | null; color: string }
 
-/** Concentric donut: one ring per metric, each in its own shade of blue; the centre shows the overall value. */
+/** One donut divided into equal sections, one per metric; each section fills with its own colour as that metric progresses. */
 export function MultiRing({ overall, segments, size = 104 }: { overall: number; segments: RingSegment[]; size?: number }) {
-  const sw = 8;
-  const gap = 3;
+  const sw = 14;
+  const gapDeg = 5;
+  const r = (size - sw) / 2;
+  const c = 2 * Math.PI * r;
+  const sweep = 360 / segments.length - gapDeg;
+  const segLen = (c * sweep) / 360;
   const shown = Math.round(overall);
   return (
     <div className="ring" style={{ width: size, height: size }} role="img"
       aria-label={`${shown}% overall; ${segments.map((s) => `${s.label} ${s.value === null ? "n/a" : `${Math.round(s.value)}%`}`).join(", ")}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         {segments.map((s, i) => {
-          const r = (size - sw) / 2 - i * (sw + gap);
-          const c = 2 * Math.PI * r;
           const v = Math.max(0, Math.min(100, s.value ?? 0));
+          const rotate = -90 + i * (360 / segments.length) + gapDeg / 2;
+          const common = { cx: size / 2, cy: size / 2, r, fill: "none", strokeWidth: sw, transform: `rotate(${rotate} ${size / 2} ${size / 2})` };
           return (
             <g key={s.label}>
-              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--blue-100)" strokeWidth={sw} />
-              <circle className="ring-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={s.color} strokeWidth={sw} strokeLinecap="round"
-                strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+              <circle {...common} stroke={s.color} strokeOpacity={0.18} strokeDasharray={`${segLen} ${c - segLen}`} />
+              {v > 0 && <circle className="ring-arc" {...common} stroke={s.color} strokeDasharray={`${(segLen * v) / 100} ${c}`} />}
             </g>
           );
         })}
