@@ -74,12 +74,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
   backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px);
   animation: slideDown 0.5s var(--ease) backwards;
 }
-.topbar .brand { display: flex; align-items: center; gap: 0.75rem; color: var(--navy-900); font-weight: 600; }
-.topbar .brand img { height: 26px; transition: transform 0.3s var(--ease); mix-blend-mode: multiply; }
-.topbar .brand:hover img { transform: scale(1.04); }
+.topbar .brand { display: flex; align-items: center; gap: 0.75rem; color: #000; font-weight: 600; cursor: default; user-select: none; }
+.topbar .brand img { height: 26px; mix-blend-mode: multiply; }
 .topbar .brand .divider { width: 1px; height: 24px; background: var(--border-strong); }
-.topbar .brand-name { font-size: 0.98rem; letter-spacing: -0.005em; }
-.topbar .brand-name b { color: var(--blue-600); font-weight: 700; }
+.topbar .brand-name { font-size: 0.98rem; letter-spacing: -0.005em; color: #000; font-weight: 700; }
 .topbar nav { display: flex; gap: 0.25rem; margin-left: 1rem; }
 .topbar nav a { position: relative; padding: 0.45rem 0.85rem; border-radius: 999px; color: var(--muted); font-weight: 600; transition: color 0.2s, background 0.2s; }
 .topbar nav a:hover { color: var(--navy-900); background: var(--blue-50); text-decoration: none; }

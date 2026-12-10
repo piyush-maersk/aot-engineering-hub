@@ -94,7 +94,15 @@ def project_summary(artefacts: dict) -> dict:
         "deviations": {"active": len(deviations)},
         "overall": round(sum(parts) / len(parts), 1) if parts else 0.0,
         "nextMilestone": _next_milestone(overview),
+        "profile": _profile(overview),
     }
+
+
+def _profile(overview: dict) -> dict:
+    """Project attributes the portfolio dashboard groups by (not part of any progress figure)."""
+    d = overview.get("projectDetails", {})
+    return {"tier": d.get("tier", ""), "automation": d.get("automation", ""),
+            "automationType": d.get("automationType", "")}
 
 
 def _next_milestone(overview: dict) -> dict | None:

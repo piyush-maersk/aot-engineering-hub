@@ -71,7 +71,7 @@ def test_scope_of_work_header_block_fills_overview_fields(client, project):
     ws = wb.active
     ws.title = "Scope_Of_Work"
     rows = {
-        7: {"B": "FbM ID", "C": 6296}, 9: {"B": "Region", "C": "EUR"}, 10: {"B": "Country", "C": "Denmark"},
+        7: {"B": "FbM ID", "C": 6296, "D": "TIER Assigned", "F": "Tier 4"}, 9: {"B": "Region", "C": "EUR"}, 10: {"B": "Country", "C": "Denmark"},
         11: {"B": "City", "C": "Fredericia"}, 13: {"D": "CL Site ID", "F": "DKFRC01"},
         14: {"D": "Size Location", "F": "5000 Sqm"}, 15: {"B": "Customer Name", "C": "Arla", "D": "WMS Type", "F": "No System Required"},
         16: {"B": "Expected Go-live", "C": "2027-01-11"}, 17: {"B": "Operation Type", "C": "Cold Storage (MCL)"},
@@ -90,6 +90,7 @@ def test_scope_of_work_header_block_fills_overview_fields(client, project):
     assert got["projectDetails.warehouseArea"] == "5,000 sqm"
     assert got["projectDetails.wms"] == "No System Required"
     assert got["businessMilestones.gld"] == "2027-01-11"
+    assert got["projectDetails.tier"] == "Tier 4"
 
 
 def test_docx_overview_grid_pairs_labels_with_values(client, project):

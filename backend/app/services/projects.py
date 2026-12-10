@@ -99,6 +99,7 @@ def migrate_document(doc: dict) -> dict:
     """Replace milestone plans created before the optimized 29-row template (agreed: old data is dropped)."""
     header = doc.get("project", {})
     header["status"] = LEGACY_PROJECT_STATUSES.get(header.get("status"), header.get("status"))
+    doc.get("artefacts", {}).get("overview", {}).get("projectDetails", {}).setdefault("tier", "")
     plan = doc.get("artefacts", {}).get("milestonePlan") or {}
     if plan.get("templateVersion") != milestone_plan_template()["templateVersion"]:
         doc["artefacts"]["milestonePlan"] = {
@@ -116,6 +117,20 @@ def new_document(project_id: str, req: CreateProjectRequest) -> dict:
         },
     })
     return doc.model_dump(mode="json")
+
+
+async def backfill_summaries() -> None:
+    """Recompute stored summaries written before the dashboard profile existed (idempotent, runs at startup)."""
+    async with get_engine().begin() as conn:
+        rows = (await conn.execute(select(projects.c.id, projects.c.revision, projects.c.summary))).all()
+        for r in rows:
+            if isinstance(r.summary, dict) and "profile" in r.summary:
+                continue
+            doc = (await conn.execute(select(project_snapshots.c.document).where(and_(
+                project_snapshots.c.project_id == r.id, project_snapshots.c.revision == r.revision)))).scalar()
+            if doc:
+                await conn.execute(update(projects).where(projects.c.id == r.id).values(
+                    summary=project_summary(migrate_document(doc)["artefacts"])))
 
 
 async def list_projects(user: User) -> list[dict]:

@@ -13,11 +13,11 @@ export function AppShell() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand" style={{ textDecoration: "none" }}>
+        <div className="brand">
           <img src="/maersk-logo.png" alt="Maersk" />
           <span className="divider" />
-          <span className="brand-name">AOT Playbook <b>Deliverables</b></span>
-        </NavLink>
+          <span className="brand-name">AOT Engineering Hub</span>
+        </div>
         <nav>
           <NavLink to="/" end>Home</NavLink>
         </nav>

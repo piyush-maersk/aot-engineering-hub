@@ -57,7 +57,7 @@ export function LoginPage() {
         <img className="logo" src="/maersk-logo.png" alt="Maersk" />
         <div>
           <div className="eyebrow">Automation &amp; Operational Technology</div>
-          <h1>AOT Playbook Deliverables</h1>
+          <h1>AOT Engineering Hub</h1>
         </div>
         <p className="serif tagline">“Every deliverable, governed and on time.”</p>
         <button className="ms-btn" onClick={() => void login()}>

@@ -31,6 +31,7 @@ FIELD_SYNONYMS: dict[str, list[str]] = {
     "projectDetails.shifts": ["nº shifts", "no shifts", "no of shifts", "number of shifts", "shifts"],
     "projectDetails.automation": ["automation"],
     "projectDetails.automationType": ["automation type", "type of automation"],
+    "projectDetails.tier": ["tier assigned", "tier"],
     "projectDetails.dailyThroughput": ["daily throughput", "throughput per day", "daily volume",
                                        "units per day", "orders per day"],
     "projectDetails.wms": ["wms", "wms/yms/dms", "wms yms dms", "warehouse management system", "wms type"],
@@ -159,6 +160,9 @@ def _map_pair(label: str, value: str, source: str, ref: str, role: str,
     elif field == "projectDetails.automation":
         v = value.strip().upper()
         add(field, "YES" if v in ("YES", "Y", "TRUE") else "NO" if v in ("NO", "N", "FALSE") else "")
+    elif field == "projectDetails.tier":
+        m = re.fullmatch(r"(?:tier\s*)?([1-4])", value.strip(), re.I)
+        add(field, f"Tier {m.group(1)}" if m else "")
     else:
         add(field, value)
     return out

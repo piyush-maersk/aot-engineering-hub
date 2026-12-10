@@ -38,6 +38,7 @@ export interface ProjectDetails {
   shifts: string;
   automation: string;
   automationType: string;
+  tier: string;
   dailyThroughput: string;
   wms: string;
   wcs: string;
@@ -226,6 +227,7 @@ export interface ProjectSummary {
   deviations?: { active: number };
   overall: number;
   nextMilestone: { key: string; date: string } | null;
+  profile?: { tier: string; automation: string; automationType: string };
 }
 
 export interface ProjectListItem extends ProjectMeta {

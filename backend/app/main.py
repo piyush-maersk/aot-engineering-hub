@@ -10,6 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from .config import get_settings
 from .db import dispose, migrate
 from .routers import common, documents, export, feedback, projects
+from .services import projects as project_svc
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -20,6 +21,7 @@ async def lifespan(_: FastAPI):
     s.upload_dir.mkdir(parents=True, exist_ok=True)
     if s.run_migrations:
         await migrate()
+        await project_svc.backfill_summaries()
     if s.auth_mode == "dev":
         logging.getLogger(__name__).warning("AUTH_MODE=dev – token validation is DISABLED")
     yield

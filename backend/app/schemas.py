@@ -51,6 +51,7 @@ class ProjectDetails(Lenient):
     shifts: str = ""
     automation: str = ""          # "YES" / "NO"
     automationType: str = ""
+    tier: str = ""                # "Tier 1" .. "Tier 4" (estimation "TIER Assigned"); dashboard only
     dailyThroughput: str = ""
     wms: str = ""
     wcs: str = ""

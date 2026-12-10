@@ -4,7 +4,7 @@ import { usePortfolioSummary, useProjects } from "../api/queries";
 import { useAuth } from "../auth/AuthProvider";
 import { canEdit, useCurrentUser } from "../auth/useCurrentUser";
 import {
-  AnimatedNumber, FloatingChip, MultiRing, OrbitRing, PixelMosaic, PROJECT_STATUS_TONE, Sparkline, StatusPill, greeting, timeAgo,
+  AnimatedNumber, FloatingChip, MultiRing, PixelMosaic, PROJECT_STATUS_TONE, Sparkline, StatusPill, greeting, timeAgo,
 } from "../components/brand";
 import { CalendarIcon, FolderIcon, GridIcon, LayersIcon, ListIcon, PlusIcon } from "../components/icons";
 import { Button, Card, EmptyState, Loading, ProgressBar, Select, fmtDateTime } from "../components/ui";
@@ -13,6 +13,7 @@ import type { ProjectListItem } from "../domain/types";
 import { NewProjectModal } from "../features/dashboard/NewProjectModal";
 import { WorkPackageTracker } from "../features/dashboard/WorkPackageTracker";
 import { FeedbackModal } from "../features/feedback/FeedbackModal";
+import { GlobalProgressCard } from "../features/dashboard/GlobalProgressCard";
 import { StatusSearch } from "../features/dashboard/StatusSearch";
 import { REGIONS } from "../modules/overview/fields";
 
@@ -97,14 +98,7 @@ export function HomePage() {
               )}
             </div>
           </div>
-          <div className="hero-ring-card glass">
-            <span className="eyebrow">Portfolio progress</span>
-            <OrbitRing value={insights.overall} size={132} label="overall" glassy items={[
-              { label: "Milestones", value: s ? s.milestonePlan.avgProgress : null, color: "var(--ring-end)" },
-              { label: "Work packages", value: s ? s.workPackages.avgCompleteness : null, color: "var(--ring-start)" },
-              { label: "Checklists", value: null, color: "var(--grey)" },
-            ]} />
-          </div>
+          <GlobalProgressCard list={list} summary={s} />
         </div>
       </section>
 

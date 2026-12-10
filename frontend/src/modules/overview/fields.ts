@@ -1,6 +1,7 @@
 import type { ProjectDetails } from "../../domain/types";
 
 export const REGIONS = ["APA", "EUR", "IMEA", "NAM", "LAM", "GLOBAL"] as const;
+export const TIERS = ["Tier 1", "Tier 2", "Tier 3", "Tier 4"] as const;
 
 /** Labels are the exact Page 1 template labels; hints/examples come from the SOP (A4 table). */
 export const DETAIL_FIELDS: { key: keyof ProjectDetails; label: string; hint: string; example?: string }[] = [
@@ -18,6 +19,7 @@ export const DETAIL_FIELDS: { key: keyof ProjectDetails; label: string; hint: st
   { key: "shifts", label: "Nº Shifts", hint: "Number of shifts", example: "1" },
   { key: "automation", label: "Automation", hint: "YES or NO" },
   { key: "automationType", label: "Automation Type", hint: "Automation in scope", example: "RFID tunnel, RFID table top" },
+  { key: "tier", label: "Tier", hint: "Estimation tier (TIER Assigned) – used by the portfolio dashboard" },
   { key: "dailyThroughput", label: "Daily Throughput", hint: "Units/orders per day – only if confirmed (never calculated)" },
   { key: "wms", label: "WMS", hint: "Warehouse management system", example: "MWMS" },
   { key: "wcs", label: "WCS", hint: "Warehouse control system", example: "MCS" },

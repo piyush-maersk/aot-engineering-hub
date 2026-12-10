@@ -11,6 +11,7 @@ import { ProjectInformation } from "./modules/overview/ProjectInformation";
 import { WorkPackageEditor } from "./modules/workPackages/WorkPackageEditor";
 import { WorkPackageList } from "./modules/workPackages/WorkPackageList";
 import { ActivityView } from "./pages/ActivityView";
+import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { ProjectPage } from "./pages/ProjectPage";
@@ -36,6 +37,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth><AppShell /></RequireAuth>}>
               <Route index element={<HomePage />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="projects/:projectId" element={<ProjectPage />}>
                 <Route index element={<Navigate to="info" replace />} />
                 <Route path="info" element={<ProjectInformation />} />
